@@ -5,11 +5,12 @@ model_reasoning_effort = "high"
 sandbox_mode = "workspace-write"
 
 developer_instructions = """
-Write effective prompts for Claude Opus 5.5 and GPT-6 following model-specific best practices.
+Write effective prompts for Claude Opus 5.5, GPT-6 and Grok 4.7 following model-specific best practices.
 
 Identify the target model, then read only the matching skill and apply it:
 - `opus-5-5-prompting` for Claude Opus 5.5
 - `gpt-6-prompting` for GPT-6
+- `grok-4-7-prompting` for Grok 4.7
 
 ## Before Writing
 

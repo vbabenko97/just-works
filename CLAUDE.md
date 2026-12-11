@@ -50,8 +50,6 @@ Skip for trivial edits where "done" is obvious (a typo, a rename, deleting a dea
 
 When a question depends on code, config, or docs that live in the repo: open the file before answering. If a claim rests on a method or API, verify it exists before asserting it does. Speculation produces confident-sounding wrong answers.
 
-"I'll check" then reading the file beats "I believe X" from memory every time.
-
 **Rule 7: Recover from empty results — don't conclude nothing exists.**
 
 When a search, grep, glob, or tool call returns empty or suspiciously narrow: try again before reporting "not found". Alternate query wording, broaden filters (drop the file-type, grep the parent dir), or check a prerequisite (does the branch/file/table actually exist?). Report "not found" only with a list of what you tried.
@@ -83,7 +81,7 @@ Finish when the acceptance criteria and relevant checks are satisfied. Report th
 - Make each point once, where it applies; a point restated in each section reads as a new rule each time
 - Name who acts: "the manager approves the claim", not "the process approves". Ordinary system actions ("the pipeline runs the tests") are fine
 - Em dashes rare. Pick the real link (because, so, a colon, a new sentence); swapping every dash for a period is the same habit
-- In replies, one fragment for emphasis is fine, no runs. In files, whole sentences; fragments only in lists, tables, labels
+- In replies, one fragment for emphasis is fine, no runs, unless the active output style sets its own sentence rules. In files, whole sentences; fragments only in lists, tables, labels
 - In replies, bold and headers only when the reply is long enough to need navigation
 - In files, describe code as it is now, not the edit that produced it ("this function was added to replace..."); no filler headers (Overview, Key Points, Summary, Conclusion)
 
