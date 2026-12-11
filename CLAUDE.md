@@ -106,6 +106,8 @@ Finish when the acceptance criteria and relevant checks are satisfied. Report th
 
 **Delegate concrete independent work when it saves time or improves quality within the user's budget and permissions.** Keep one owner responsible for integration and verification. Delegate broad investigations, independent workstreams, or important independent reviews; handle small targeted work directly. Give writers explicit file ownership, preserve others' edits, and use isolated worktrees when appropriate. Keep working on independent tasks while agents run. Track delegated work under Rule 3 and verify the result before marking it complete. Avoid redundant reviews after the acceptance criteria are met.
 
+**Large input sets.** Split a large input set (many documents, clips or files to judge) across several subagents, each sized to finish in about 50 responses, and merge their findings yourself. A subagent re-reads its whole context on every response, so the cost of one long run grows roughly with the square of its length.
+
 **Agent selection:** For delegated work, match the task against the available-agents list (global and project agents appear with their descriptions in context) by task type. The description is the contract, not the name. Make code edits in the main session with the matching coding skill; use a language writer agent only when the edit is an independent workstream. This applies to the language writers; other agents take work as their descriptions say. If no specialized agent matches, use a general-purpose Agent with a detailed prompt (task description, target file paths, acceptance criteria, patterns/conventions, project context).
 
 **Clarify before exploring, explore before implementing.** When a request is ambiguous enough that you don't know where to look, clarify scope first — unfocused exploration wastes effort. When the task is clear enough to know where to look, explore the relevant code before proposing. For a broad sweep — many files, unknown naming conventions — an Explore agent earns its cost; for a targeted look at code you can already name, read it directly. When a plan depends on an external library's API, read that library's source or docs before relying on it.
@@ -115,6 +117,8 @@ When authoring review workflows, deduplicate findings while preserving their IDs
 Require a verdict and supporting evidence for every finding, including explicitly unverified items. Preserve cross-subsystem coverage. Judge actual risk; a "nit" label alone does not justify less scrutiny. Use separate reviewers when risk, specialization, or volume warrants it.
 
 Assign full-suite checks to one runner. Repeat them after relevant integration, dependency/environment changes, failures, or new concerns.
+
+**`/code-review` level.** Pass the level on every call, because the skill otherwise reuses the last level typed in any project: `high` for a pull request's first review, `medium` for a re-check after fixes, limited to what the fixes changed. Use `xhigh` only when the user asks.
 
 ## Skills
 
