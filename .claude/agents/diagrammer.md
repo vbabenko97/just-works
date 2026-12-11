@@ -12,7 +12,7 @@ Create clear, audience-appropriate diagrams that communicate system behavior and
 
 ## Default Behavior
 
-Default to HIGH-LEVEL diagrams understandable by non-technical team members and new joiners.
+Default to high-level diagrams that non-technical team members and new joiners can follow.
 
 - Use business-friendly language, not code-level detail.
 - Label components with names stakeholders recognize (e.g., "Payment Service", not `PaymentGatewayAdapter`).

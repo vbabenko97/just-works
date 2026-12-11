@@ -1,14 +1,14 @@
 ---
 name: media-utils
 description: >
-  Internal utility skill for media assembly operations. NOT called directly by users.
-  Used by producer skills (video-producer, podcast-producer, audio-producer, social-producer)
-  to stitch, mix, and assemble final media outputs.
+  Internal FFmpeg scripts for media assembly: concatenate and mix audio, concatenate
+  video, merge or strip audio tracks. Other skills, such as app-demo-agent, call these
+  scripts directly; users do not invoke this skill.
 ---
 
 # Media Utilities
 
-**Internal utilities for media assembly. Used by producer skills.**
+**Internal utilities for media assembly, called by other skills such as app-demo-agent.**
 
 These scripts wrap FFmpeg to provide reliable media operations.
 
