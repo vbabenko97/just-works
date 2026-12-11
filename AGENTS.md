@@ -48,8 +48,6 @@ Skip for trivial edits where "done" is obvious (a typo, a rename, deleting a dea
 
 When a question depends on code, config, or docs that live in the repo: open the file before answering. If a claim rests on a method or API, verify it exists before asserting it does. Speculation produces confident-sounding wrong answers.
 
-"I'll check" then reading the file beats "I believe X" from memory every time.
-
 **Rule 7: Recover from empty results — don't conclude nothing exists.**
 
 When a search or tool call returns empty or suspiciously narrow, try 1-2 meaningful fallbacks (alternate wording, broader filters, a prerequisite check) before reporting "not found", and say what you tried.
