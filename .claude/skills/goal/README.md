@@ -17,9 +17,9 @@
 
 | Role | Model | Effort | Tools | maxTurns |
 |---|---|---|---|---|
-| Architect | `claude-fable-5-1` | xhigh | Read, Glob, Grep | 12 |
-| Implementer | `claude-opus-5-5` | medium | Read, Glob, Grep, Edit, Write, Bash | 24 |
-| Security | `claude-opus-5-5` | xhigh | Read, Glob, Grep | 12 |
+| Architect | `claude-fable-5-1` | xhigh | Read, Glob, Grep | 60 |
+| Implementer | `claude-opus-5-5` | medium | Read, Glob, Grep, Edit, Write, Bash | 100 |
+| Security | `claude-opus-5-5` | xhigh | Read, Glob, Grep | 100 |
 | Codex reviewer | `gpt-6-astra` | high | read-only sandbox | — |
 
 Models are set by the `model:` frontmatter field, not by the agent's name or by telling it what it is.

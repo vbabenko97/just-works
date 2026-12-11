@@ -17,16 +17,16 @@ These are unconditional. They prevent ambiguity, lost provenance, and wasted tri
 - **Never write acceptance criteria using subjective terms** — "fast", "intuitive", "user-friendly", "good UX". They're untestable. Quantify ("search returns under 500 ms at p95") or describe observable behavior.
 - **Never prescribe the solution inside the story body.** "As a user, I want a React dropdown with debounced autocomplete..." locks the team into an implementation. Describe what the user needs; leave how to the implementer.
 - **Never mix multiple user roles in one story.** "As a user and admin, I want..." is two stories. Split them — different permissions, different flows, different tests.
-- **Never leave placeholders in a published ticket** — `[TBD]`, `[TODO]`, `[paste link]`. Get the value before creating, ask, or add a follow-up comment after creation. Placeholders that survive to closure signal a weak process.
+- **Never leave placeholders in a published ticket** — `[TBD]`, `[TODO]`, `[paste link]`. Get the value before creating, ask, or fill it in by editing the ticket once it is known. Placeholders that survive to closure signal a weak process.
 - **Never title a ticket with a trailing period.** Wastes characters in scan-width views and doesn't match imperative-mood form.
 - **Never block work on a dependency without linking the blocker.** If ticket A can't start until B ships, use a blocked-by link so the board and dependency tooling can surface it.
 - **Never create a ticket without checking that a similar one isn't already open.** Duplicates fragment discussion, split assignment, and waste triage. Search the target tracker by title keywords and by likely tags first. Surface near-matches to the requester and let them decide: close as duplicate, link as relates-to or blocks, or proceed. Skip the search only when the user has already confirmed it's a new ticket.
 - **Never include a section, field, or value the user didn't request or you haven't confirmed.** Required values for the type get asked, not guessed (Bug's Severity in the body; Spike's timebox and Bug's priority in native fields). Optional sections stay omitted unless the user supplies the content (Open questions, Attachments, Links). Inventing values to match a template pollutes the ticket with content the user must re-check, and erodes trust that the body reflects their intent.
 - **Never put a structured attribute in the body when the tracker has a native field for it.** Due dates, start dates, owners, priority, effort, parent, and blocked-by all have fields. A date in prose is dead data; the same date in a native field drives reminders, filters, and dependency views.
-- **Never auto-fill a field the user didn't specify.** Priority, due date, assignees, labels, sprint, status, estimate, parent, custom fields. If the user didn't say, ask. The user can't distinguish your guess from their input and ends up auditing every field. Only exception: the user explicitly grants discretion ("use your judgment", "you decide").
-- **Never create a ticket without at least one assignee** unless the user says there isn't one yet. Unowned tickets drift.
+- **Fill only the fields that the request, the tracker's conventions or the repository determine.** Priority, due date, assignees, labels, sprint, status, estimate, parent, custom fields. Leave priority unset until triage. Ask only for a value the ticket type requires that you cannot find in the request, the tracker or the repository. Never invent a value: the user can't tell your guess from their input and ends up auditing every field.
+- **Set an assignee when one is known.** Unowned tickets drift, so say in your summary when a ticket was created without one.
 - **Never guess the target list, board, or project — or any ID.** Ticket IDs, list IDs, user IDs, and custom-field IDs come from discovery or from the user. Asking is cheaper than filing in the wrong place.
-- **Never overwrite an existing ticket's body on update.** Append under a dated marker (`--- update 2026-04-20 ---`). Single-valued fields (priority, assignee, due date, status) are safe to overwrite; narrative is not.
+- **On update, rewrite the body so the ticket reads as its current state.** The tracker's revision history keeps the old text, and a reader should not have to replay dated updates to learn what is true now. Append under a dated marker only where the project's convention asks for it.
 
 ## Naming
 
@@ -214,7 +214,7 @@ A lightweight, team-owned checklist that says a ticket can be picked up. When th
 
 **When a ticket comes from a meeting, thread, or report** — put the substance of why it exists (the decision, the report, the signal) in Problem, Summary, Goal, or Opportunity, and attach the origin (Slack thread, support ticket, meeting) through the tracker's native link or integration, not a body section. Trackers capture origin natively (Linear customer requests, GitHub backlinks, Jira issue links), and coding agents read only title, body, and comments, so a bare permalink they can't open carries no context.
 
-**When a required value is unknown at creation** — ask before creating, or omit it and add a follow-up comment the same day. If the user can't supply a value the type demands (e.g., a Spike with no timebox), the type is probably wrong — propose a different type rather than fabricating a placeholder.
+**When a required value is unknown at creation** — ask before creating, or omit it and fill it in by editing the ticket once it is known. If the user can't supply a value the type demands (e.g., a Spike with no timebox), the type is probably wrong — propose a different type rather than fabricating a placeholder.
 
 **When rewriting an existing ticket** — preserve existing tracker links. Rewrite the title to imperative mood. Restructure into the correct sections for the ticket type. Enforce the Never rules. If the ticket describes two distinct changes, split them rather than letting them ride together.
 
@@ -232,7 +232,6 @@ Beyond the Never rules and the sections above:
 - **Defaulting priority to the middle value.** It makes untriaged tickets indistinguishable from deliberately-medium ones. Leave unset until triage.
 - **Sub-task used as a dependency.** Sub-tasks mean "part of", not "waits on". If B can't start until A ships, they're peer tickets with a blocked-by link, not parent and child.
 - **Inventing a label.** Reuse the board's existing convention exactly, or ask. A near-miss variant (`sprint-12` next to `sprint:12`) splits every filter that depends on it.
-- **Overwriting a body on update.** History matters. Append under a dated marker.
 
 ## Rewrite examples
 
