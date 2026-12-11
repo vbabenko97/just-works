@@ -25,15 +25,11 @@ Turn raw screen recordings into polished app demo videos with AI-generated voice
 
 ## Workflow
 
-### Step 1: Gather Requirements (REQUIRED)
+### Step 1: Gather Requirements
 
-⚠️ **DO NOT skip this step. DO NOT start processing until you have ALL answers.**
-
-**Use interactive questioning** — ask ONE question at a time, wait for the response, then ask the next.
+Collect the answers below before processing, because the script, voice and music depend on them. Skip any question the request already answers, as in the "Full control" example prompt, and ask the rest one at a time with the `AskUserQuestion` tool.
 
 #### Question Flow
-
-⚠️ **Use the `AskUserQuestion` tool for each question below.**
 
 **Q1: Screen Recording**
 > "I'll turn that into a polished demo! First — **where's the screen recording?**
@@ -48,6 +44,8 @@ Turn raw screen recordings into polished app demo videos with AI-generated voice
 > *(e.g., 'It's a task management app. The recording shows creating a task, setting a due date, and marking it complete.')*"
 
 *Wait for response. This context dramatically improves the voiceover script.*
+
+*Ask Q3 to Q3c only when `${CLAUDE_SKILL_DIR}/../device-framer/scripts/frame_video.py` exists. Otherwise skip them and Step 4, and tell the user that device framing is not installed.*
 
 **Q3: Device Frame**
 > "Should I wrap it in a device frame?
@@ -209,7 +207,7 @@ Use the user's app description (Q2) combined with what you see in the frames to 
 
 ### Step 3: Write the Voiceover Script
 
-⚠️ **This is the most important step.** The voiceover must match what's happening on screen at every moment. A generic script that doesn't align with the visuals will feel disconnected and unprofessional.
+The voiceover must match what's happening on screen at every moment. A generic script that doesn't align with the visuals will feel disconnected and unprofessional.
 
 **First, get the exact video duration:**
 ```bash
@@ -276,7 +274,7 @@ That's it — no clutter, no complexity. TaskFlow.
 
 ### Step 4: Frame the Video (Optional)
 
-If the user wants a device frame, wrap the recording:
+If the user wants a device frame and the device-framer script exists (see Q3), wrap the recording:
 
 ```bash
 python3 ${CLAUDE_SKILL_DIR}/../device-framer/scripts/frame_video.py \
@@ -295,7 +293,7 @@ python3 ${CLAUDE_SKILL_DIR}/../device-framer/scripts/frame_video.py \
 | Bold | iphone-16 | ultramarine | `#0a0a0a` |
 | Classic | iphone-16-pro-max | black-titanium | `#111111` |
 
-⚠️ **Use `--scale 0.5`** for most demos — native resolution is very large.
+Use `--scale 0.5` for most demos, because the native resolution is very large.
 
 The framed video becomes the input for the rest of the pipeline.
 
@@ -330,7 +328,7 @@ python3 ${CLAUDE_SKILL_DIR}/../voice-generation/scripts/elevenlabs.py \
   -o ~/demo_project/voiceover.mp3
 ```
 
-⚠️ **You can also use `--text-file` instead of `--text`** to read the script from a file:
+You can also use `--text-file` instead of `--text` to read the script from a file:
 ```bash
 python3 ${CLAUDE_SKILL_DIR}/../voice-generation/scripts/gemini_tts.py \
   --text-file ~/demo_project/script.md \
@@ -339,7 +337,7 @@ python3 ${CLAUDE_SKILL_DIR}/../voice-generation/scripts/gemini_tts.py \
   -o ~/demo_project/voiceover.wav
 ```
 
-#### Duration Check (CRITICAL)
+#### Duration check
 
 After generating the voiceover, **immediately check if it matches the video duration**:
 
@@ -382,7 +380,7 @@ echo "Voiceover: ${VO_DUR}s, Video: ${VID_DUR}s"
 
 If the user wants music:
 
-⚠️ **Always match the video duration exactly.** Get the video duration first, then pass it to the music generator:
+Match the music to the video duration: get the duration first, then pass it to the music generator:
 
 ```bash
 # Get exact video duration
@@ -576,7 +574,7 @@ python3 $SKILL/media-utils/scripts/video_audio_merge.py \
 - **Frame analysis depends on image clarity** — blurry recordings produce weaker scripts
 - **Video duration limits TTS** — very long recordings (5+ min) may need the script split into segments
 - **Device framer adds processing time** — especially for long videos
-- **Music generation** — Lyria clips max at ~30s, may need to loop for longer videos
+- **Music generation**: `lyria.py` generates for the `--duration` it is given (default 30 s), so pass the video length, as Step 6 does
 
 ---
 

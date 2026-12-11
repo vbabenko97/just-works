@@ -24,7 +24,7 @@ These are unconditional. They prevent broken or unreadable diagrams regardless o
 
 - **Never use legacy `skinparam` when `<style>` blocks achieve the same result** -- `skinparam` is deprecated. Use CSS-like `<style>` blocks for all visual customization. The only exception: edge cases where `<style>` does not yet support a specific property -- activity-diagram stereotype coloring (`skinparam activity { BackgroundColor<<x>> ... }`, see `references/activity-diagrams.md`) is the documented one.
 
-- **Never hardcode colors inline on individual elements** -- use stereotype-based `skinparam` or `<style>` blocks for consistency. Inline colors (`#FF0000` or `#CCFFCC` after `;`) on individual elements create maintenance nightmares, visual inconsistency, and often cause syntax errors in activity diagrams.
+- **Never hardcode colors inline on individual elements** -- use `<style>` blocks for consistency, and stereotype-based `skinparam` only for the activity-diagram exception above. Inline colors (`#FF0000` or `#CCFFCC` after `;`) on individual elements create maintenance nightmares, visual inconsistency, and often cause syntax errors in activity diagrams.
 
 - **Never mix arrow direction keywords (`-up->`, `-down->`) with layout hacks** -- let PlantUML auto-layout first. Only add direction hints when the auto-layout result is genuinely unreadable. Overriding layout in multiple places creates conflicts that produce worse results than no hints at all.
 

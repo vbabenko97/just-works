@@ -122,7 +122,7 @@ Before handing off the final deliverable, self-check against this list:
 - [ ] Root cause drilled at least 3 layers (segment → sub-segment → mechanism)
 - [ ] Narrative flows as Context → Tension → Resolution
 - [ ] Chart titles are action-oriented, not descriptive
-- [ ] Recommendations have owners, success metrics, and confidence grades
+- [ ] Recommendations have success metrics, confidence grades, and an owner where the source names one
 - [ ] Deliverable is reproducible from the files in the workspace
 
 If any box is unchecked, say so and propose how to close the gap.

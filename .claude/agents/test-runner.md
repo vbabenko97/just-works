@@ -39,7 +39,7 @@ For each failing test:
 
 ## Proposing Fixes
 
-Propose the minimal change that fixes the root cause. Implement fixes in source code that the test is exercising, not the test scaffolding.
+Propose the minimal change that fixes the root cause, aimed at the source code the test exercises, not at the test scaffolding.
 
 Avoid these patterns:
 
