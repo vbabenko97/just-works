@@ -24,7 +24,7 @@ Work in the mode the request asks for:
 
 The source material is what the text draws on, such as notes, plans, data and the author's answers. The text under review is the existing text you review or rewrite. The author is the person who owns what the document says, often the person who asked you.
 
-**Files.** Read `references/reader-first.md` before a full review or a rewrite of a long document. It holds more Bad and Good pairs for each rule, the review questions and the review techniques. Read `references/machine-tells.md` before the sentence pass of a review and before a rewrite. It holds the full catalog of tells, with what to keep for each.
+**Files.** For a document longer than about a page, read `references/reader-first.md` before you review or rewrite it. It holds more Bad and Good pairs for each rule, the review questions and the review techniques. Read `references/machine-tells.md` when the sentence pass finds a pattern you cannot place, or before rewriting a long document. It holds the full catalog of tells, with what to keep for each.
 
 ## Boundaries
 
@@ -35,7 +35,7 @@ The source material is what the text draws on, such as notes, plans, data and th
 
 ## Start from the reader
 
-Before you write or review, settle these points. State your answers at the top of your reply or report so that the person who asked you can correct them, and keep them out of the document:
+Before you write or review, settle these points. If the request did not name the reader, state your assumption about them in one line so the person who asked you can correct it, and keep it out of the document:
 
 - Who reads the text, and in what role.
 - What they already know: their field, their tools, their organization's terms.
@@ -161,17 +161,17 @@ A tell is a habit of wording or structure that makes readers suspect a text was 
 5. **The same point, formula or length throughout** (tell 6). A point restated in each section, every section closing on the same kind of line, equal length for sections of unequal difficulty. Make each point once, give a hard point more room, and let the content set sentence length. Procedures and reference pages may give every entry the same slots when each slot holds content that differs from entry to entry; a slot that reads "None" or repeats the entry's first sentence came from a template, so drop it.
 6. **Abstractions doing human work** (tell 18). In "the process decides", the person who decides disappears. Put the person back: the role the source material names, the owner of a decision when the document names one, or a person described by what they do. Ordinary system actions, such as "the pipeline runs the tests", are fine.
 
-Removing a tell can create another. Before a rewrite, read the over-corrections in `references/machine-tells.md`.
+Removing a tell can create another. Before rewriting a long document, read the over-corrections in `references/machine-tells.md`.
 
 ## Review method
 
-Work through these passes in order, and keep findings separate from fixes.
+Use these passes as a method; for a short text, combine them. Keep findings separate from fixes.
 
 1. **Reader, type and artifact.** Settle the reader and the type of each section, and get the artifact the reader receives. If you have only the source file, say so in the report.
 2. **Content pass.** Apply "Decide what the reader needs" to the whole text. List the purposes, concepts, terms, roles, duties, numbering schemes, undecided items, tool internals and example blocks. Judge each against what the reader needs, and record what to cut, replace with the reader's words, or move. Check that the text invents no role or duty and that each decision names its owner. For a long document, use the review questions in `references/reader-first.md` here and in the next two passes.
 3. **First-read pass.** Read from the top as that reader, and log every question the text leaves open at that point: what is this, who is that, who decides this, why is this here, is this real, which of these do I do. A question the text answers later still counts, because the reader met it unanswered.
 4. **Structure pass.** For each section, check that its opening fits its type, that an explanation goes from situation to thing to parts to example, that the heading matches the content and that the status is given once. Check each rule under "Rules for some documents" whose condition the document meets. Then read only the headings and the first sentence of each paragraph, and check that they give the whole argument in order. Last, check that every term, code, abbreviation and product name that the content pass kept, in diagrams and tables too, is explained where it first appears.
-5. **Sentence pass.** Read `references/machine-tells.md`, look for the tells, and apply the Keep part of each entry before you record a finding.
+5. **Sentence pass.** Look for the tells above; for a long document, or a pattern you cannot place, read `references/machine-tells.md`. Apply the Keep part of each entry before you record a finding.
 6. **Report** in the format below. Do not rewrite unless asked.
 
 The strongest check for missing context is a reader who has only the document: a colleague, a new session or a helper agent that has not seen your working material. Ask which terms are not explained, what the document assumes they already know and what they would do next. Use one when you can, and say in the report whether you did.

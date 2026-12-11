@@ -32,6 +32,26 @@ the update reports the SHA it moved to:
 `claude plugin update reliability` without the marketplace suffix fails with *"Plugin
 not found"*. Use the qualified id.
 
+## Codex: trust the hooks again
+
+Codex installs the same plugin from the `just-works` marketplace into its own cache and
+refreshes it without a command from you. After an update that changes a file under
+`plugins/reliability/`, run `/hooks` in the Codex CLI, or open **Review hooks** or
+**Settings > Hooks** in the desktop app, and trust the four `reliability@just-works`
+hooks.
+
+Codex records trust against a hash of the hook and its bundled scripts, and skips a
+changed hook until it is reviewed
+([Codex hooks documentation](https://learn.chatgpt.com/docs/hooks)). That documentation
+lists no setting that trusts changed hooks automatically. `--dangerously-bypass-hook-trust`
+skips the check for one invocation and applies to the hooks of every plugin.
+
+On 2026-12-11, after an update that changed `hooks/guard_bash.py`, every tool call in a
+Codex session failed with `PreToolUse hook failed. This hook is configured to block
+continuation on failure.` The documentation does not describe that message. The link to
+the trust check is an inference from two observations: the trusted hash in
+`~/.codex/config.toml` predated the update, and the hook wrote no trace rows after it.
+
 ## Verify the installed SHA
 
 ```
