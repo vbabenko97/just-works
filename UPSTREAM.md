@@ -38,7 +38,7 @@ merging.
 Upstream sets `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` with `CLAUDE_CODE_SUBAGENT_MODEL=opus`, forcing
 one model for every subagent and dropping `model:` from agent definitions.
 
-This fork routes per role instead: `/goal` dispatches to `goal-architect` (`claude-fable-5-1`),
+This fork routes per role instead: `/goal` dispatches to `goal-architect` (`claude-fable-5-2`),
 `goal-implementer` and `goal-security` (`claude-opus-5-5`), each pinned in frontmatter.
 
 **What is verified:** static inspection of the running 2.1.278 binary on 2026-09-22 shows model

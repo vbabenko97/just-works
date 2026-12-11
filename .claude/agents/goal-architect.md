@@ -1,7 +1,7 @@
 ---
 name: goal-architect
 description: Designs a change when the architecture is genuinely undetermined — a contract changes, or several interdependent subsystems move together. Read-only; does not write code.
-model: claude-fable-5-1
+model: claude-fable-5-2
 effort: xhigh
 tools: Read, Glob, Grep
 maxTurns: 60
