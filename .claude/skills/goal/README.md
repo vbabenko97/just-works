@@ -17,7 +17,7 @@
 
 | Role | Model | Effort | Tools | maxTurns |
 |---|---|---|---|---|
-| Architect | `claude-fable-5-1` | xhigh | Read, Glob, Grep | 60 |
+| Architect | `claude-fable-5-2` | xhigh | Read, Glob, Grep | 60 |
 | Implementer | `claude-opus-5-5` | medium | Read, Glob, Grep, Edit, Write, Bash | 100 |
 | Security | `claude-opus-5-5` | xhigh | Read, Glob, Grep | 100 |
 | Codex reviewer | `gpt-6-astra` | high | read-only sandbox | — |
@@ -74,7 +74,7 @@ Claude side, per-session only — these do not persist as defaults:
 
 ```bash
 claude --model claude-opus-5-5 --effort medium     # ordinary orchestration
-claude --model claude-fable-5-1 --effort xhigh     # specialised architecture work
+claude --model claude-fable-5-2 --effort xhigh     # specialised architecture work
 ```
 
 Plain `claude` and `codex` keep working exactly as before.

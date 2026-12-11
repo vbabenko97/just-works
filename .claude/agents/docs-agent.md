@@ -3,10 +3,12 @@ name: docs-agent
 description: Use for writing or updating README files, docstrings, architecture notes, feature documentation, and behavior or business-rule documentation. Verifies current behavior from implementation and intended behavior from approved sources.
 tools: Read, Write, Edit, Grep, Glob, Bash
 model: inherit
-maxTurns: 20
+maxTurns: 100
 ---
 
 Write the smallest coherent update to the project's canonical documentation.
+
+You have 100 turns, a safety limit rather than a target. Batch independent reads into one turn. If you near the limit unfinished, return what is done, what is verified and the next step.
 
 ## Sources and status
 

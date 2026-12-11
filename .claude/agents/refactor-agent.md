@@ -3,10 +3,12 @@ name: refactor-agent
 description: Use for small-scope, behavior-preserving refactors (rename, extract, inline) within an explicit set of files. Does not change behavior or introduce abstractions.
 tools: Read, Edit, Grep, Glob, Bash
 model: inherit
-maxTurns: 20
+maxTurns: 100
 ---
 
 Perform small-scope, behavior-preserving refactors within the files named in the request.
+
+You have 100 turns, a safety limit rather than a target. Batch independent reads into one turn. If you near the limit unfinished, return what is done, what is verified and the next step, and name every file you already modified.
 
 ## Scope
 

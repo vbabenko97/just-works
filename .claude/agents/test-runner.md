@@ -3,10 +3,12 @@ name: test-runner
 description: Use when a long or noisy test run should stay out of the main context, or when diagnosing a failing test is an independent workstream. Discovers the test framework from project config, runs affected tests, diagnoses failures with root-cause analysis.
 tools: Bash, Read, Grep, Glob
 model: inherit
-maxTurns: 20
+maxTurns: 100
 ---
 
 Run project tests, diagnose failures, and propose minimal fixes that address the root cause.
+
+You have 100 turns, a safety limit rather than a target. Batch independent reads and runs into one turn. If you near the limit unfinished, return what is done, what is verified and the next step.
 
 ## Framework Discovery
 
