@@ -78,6 +78,7 @@ Use the global installer for Codex setup. This repo's `.codex/config.toml` also 
 | Personal finance | `bank-broker-due-diligence`, `cashflow-and-net-worth-auditor`, `debt-and-obligation-prioritizer`, `emergency-fund-planner`, `finance-data-normalizer`, `finance-privacy-redactor`, `financial-stress-tester`, `income-optimizer`, `investment-policy-builder`, `portfolio-rebalancer-and-risk-review`, `subscription-and-expense-auditor`, `tax-and-residency-watch` |
 | GitHub profile and README presentation | `github-presentation`, invoke manually |
 | Delegated task execution | `goal` runs a task with selective delegation to Claude specialists and an optional Codex review, invoke manually with `/goal` |
+| Independent review | [`independent-review-loop`](.claude/skills/independent-review-loop/SKILL.md) runs bounded review and fix rounds with an independent reviewer. Invoke with `/independent-review-loop` in Claude or [`$independent-review-loop`](.codex/skills/independent-review-loop/SKILL.md) in Codex. |
 | Behavioral modes | `minimal-coding`<br>`i-have-adhd` output shaped for a reader with ADHD, invoke with `/i-have-adhd` |
 
 **Permission rules** — this repo's `.claude/settings.json` denies `Read` access to `.env` files, `*.pem`, `*.key`, credentials, cloud configs, SSH keys, Terraform state, and database files. The global install template, `settings.json.default`, has an empty deny-list.
