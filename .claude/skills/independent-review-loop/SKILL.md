@@ -40,11 +40,21 @@ Aim for one to three code reviews. Allow at most five code reviews, two SPEC rev
 
 Reserve the last available code review for FINAL. If the required next mode cannot fit with its required FINAL, stop and report what remains unapproved. For example, an unresolved HOLD in round four leaves no room for both FOCUSED and FINAL. Never repeat a full review directly after HOLD or relabel it as FINAL.
 
-Before each delegation, include one short line in the request with mode, round/limit, remaining budget, prior verdict and reason for this transition. Include the original requirements, mode boundaries, base and candidate identifiers, previous findings, fixes or objections, and available check results. Freeze each candidate during review. Use a commit or reproducible snapshot including new files. Give inspection instructions and the previous snapshot for a focused comparison. Resolve missing prerequisites before delegating.
+Before each delegation, include one short line in the request with mode, round/limit, remaining budget, prior verdict and reason for this transition. Include the original requirements, mode boundaries, base and candidate identifiers, previous findings, fixes or objections, and verified check results for code reviews. Freeze each candidate during review. Use a commit or reproducible snapshot including new files. Give inspection instructions and the previous snapshot for a focused comparison. Resolve missing prerequisites before delegating.
 
 - **SPEC** challenges the proposed behavior and feasibility of the planned checks. Assess implementation results later.
-- **FULL and FINAL** cover the entire change against the original requirements, including preserved behavior. Run affected checks, inspect the final diff and update relevant documentation before either. A passing first FULL is sufficient.
+- **FULL and FINAL** cover the entire change against the original requirements, including preserved behavior. Update relevant documentation and inspect the final diff before verification. A passing first FULL is sufficient.
 - **FOCUSED** covers only prior findings, counterevidence, changes since review, equivalent failure paths, affected callers and regressions from the fixes. Do not request another whole-change audit. Report any incidentally discovered genuine blocker. A focused pass clears this scope only and cannot authorize a commit.
+
+## Verify the candidate before spending a review round
+
+Before FULL, FOCUSED and FINAL, the coordinating agent must personally verify the checks required at that stage. SPEC assesses the plan only.
+
+1. Identify required checks from project instructions, CI and acceptance criteria. Include applicable lint, formatting, build and tests. For FOCUSED include mandatory local checks and regressions covering the fixes and equivalent paths. For FULL and FINAL cover the entire change. Only checks due at the current stage determine its verdict. Report publication-only CI as pending and enforce it when due.
+2. Freeze the checkout before testing. Identify the base and exact candidate, including staged, unstaged and relevant untracked files. A HEAD SHA alone cannot identify a dirty tree.
+3. Run fast required checks such as lint yourself first. For heavy checks, use one runner. Personally inspect the original output or CI job, keeping raw logs out of the reviewer request. Verify the working directory, revision, command, exit status and result summary, including failures, skipped tests and expected coverage. An implementer's assurance, a partial log or a successful wrapper hiding a failed command is insufficient.
+4. Confirm the snapshot still matches after checks and immediately before delegation. Reuse verified results across rounds only for identical inputs, environment and check scope. Run any missing checks. After edits, refresh the snapshot and verify again. If evidence conflicts, investigate and repeat the disputed check directly when permitted.
+5. If a required pre-review check fails, is incomplete or lacks trustworthy evidence, do not delegate or spend a round. Fix and recheck within scope. If blocked, report the exact gap. Respect permission and cost limits. Include concise evidence in the review request with the snapshot ID, working directory, commands, statuses and results. Share only a sanitized summary.
 
 ## Classify findings by impact
 
