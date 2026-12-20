@@ -11,11 +11,23 @@ Run the loop without waiting for the user between rounds. Respect project approv
 
 Read the original request, acceptance criteria, project instructions and relevant code. Record the base revision, working branch, existing edits and what belongs to this task. Keep unrelated work out of the review and commit. If the task is review-only, return findings without making fixes.
 
-For a trivial change with obvious acceptance criteria, skip SPEC and start at FULL after implementation and checks. For any other implementation, independent SPEC approval is mandatory before coding. An approved mockup, ticket or plan can supply the spec but cannot replace its review.
+Choose the review path from the whole task before coding. Record the target stage, risk, reason and budget in the conversation. Follow stricter project gates and explicit user limits. If the scope proves riskier, escalate the checks without resetting counts or silently increasing the budget.
 
-1. Write a bounded spec describing the behavior that changes, what stays unchanged and how to handle unsupported or ambiguous input. Use allowlists for closed sets. Include a scenario table with inputs, expected outcomes, refusals and errors where relevant.
-2. Ask the independent reviewer to challenge the spec against the original requirements and propose adversarial inputs with expected outcomes. Resolve findings in at most two spec reviews. Stop for unresolved blockers or a material product decision.
-3. After SPEC passes and any required human approval, freeze acceptance criteria. Only the user can authorize scope changes. Turn the agreed scenarios into tests before implementing. For behavior that needs manual verification, define reproducible checks and record observed outcomes.
+| Task | Independent SPEC | Code review limit | After fixes |
+|---|---|---|---|
+| Documentation or cosmetic changes with no behavior change | Skip | 3 | Aim for one FULL. A local correction can finish at FOCUSED. |
+| Ordinary isolated work with clear criteria and unchanged contracts | Only for unresolved design risk or when required | 3 | A local correction can finish at FOCUSED. |
+| Complex or high-impact work, including business logic, routing, state transitions, contracts, architecture, access control, security or data integrity | Required before coding | 5 | FOCUSED then FINAL |
+
+Use the higher risk when categories overlap. A passing first FULL suffices on any path unless the project requires more. A change to instructions that controls actions counts as behavior.
+
+Define what changes, what must stay unchanged and what to do with ambiguous or unsupported input. Reuse an existing ticket, plan or mockup when sufficient. When SPEC is required, ask an independent reviewer to challenge behavior, feasibility and proposed checks with adversarial cases. Allow at most two SPEC rounds. Stop for unresolved blockers or a material product decision. Freeze acceptance criteria after required approvals. Only the user can change scope.
+
+## Self-check before FULL
+
+Derive checks from acceptance criteria and failure modes before implementation. For behavior changes, record a compact scenario matrix with input, relevant prior state, expected outcome and actual result. Automate reproducible cases where practical. For manual checks include steps and observed outcomes. Scale the matrix to the change.
+
+For conversational or stateful behavior, test transitions from each affected state, including pending clarification and a completed answer. Cover continuation, explicit overrides, ambiguity, conflicting inputs, topic changes and relevant combinations. Check what is retained, replaced or cleared, the route taken and any unintended action. For example, try a date alone after both a question and a result, then combine a specific date with a conflicting range. Use parameterized tests for equivalent variants. Resolve failures before delegation.
 
 ## Select the reviewer
 
@@ -27,30 +39,33 @@ Elsewhere, use the host's independent reviewer when available. If a required rev
 
 ## Choose the next review
 
-Aim for one to three code reviews. Allow at most five code reviews, two SPEC reviews and one arbitration batch per task. The single same-thread response to objections per review does not consume another round. Count each request that reaches review even if its verdict is missing. Keep the count across revisions and handoffs.
+Use the limits above and at most one arbitration batch per task. FULL, FOCUSED and FINAL share the code budget. The single same-thread response to objections per review does not consume another round. Count each request that reaches review even if its verdict is missing. Keep the count across revisions and handoffs.
 
 | Previous outcome | Next action |
 |---|---|
 | Implementation and checks ready, no code review yet | FULL |
 | FULL or FINAL passes | Finish if the exact candidate still qualifies |
 | Code HOLD with evidence for a dispute | Settle objections on the frozen candidate before choosing the next mode |
-| Remaining code HOLD or missing verdict | Address blockers or missing evidence, then FOCUSED |
-| FOCUSED passes | FINAL on the same candidate |
-| Candidate edited after any code pass | Recheck the edits, then FOCUSED before FINAL |
+| Completed code review with remaining HOLD | Resolve blockers together, then FOCUSED |
+| Missing verdict or incomplete review | Restore missing evidence and complete the same mode. If edits follow an incomplete FULL or FINAL, require FOCUSED and a complete FINAL. |
+| FOCUSED passes | Finish only if the local correction rule below applies. Otherwise run FINAL on the same candidate. |
+| Candidate edited after approval | Invalidate approval, verify edits and run FOCUSED. Apply the same finish rule. |
 
-Reserve the last available code review for FINAL. If the required next mode cannot fit with its required FINAL, stop and report what remains unapproved. For example, an unresolved HOLD in round four leaves no room for both FOCUSED and FINAL. Never repeat a full review directly after HOLD or relabel it as FINAL.
+A FOCUSED pass may finish only when a complete FULL examined the full scope, the task remains low risk, and the independent reviewer confirms all cumulative edits since FULL are local corrections with unchanged contracts and no wider effects. Require evidence for all original criteria and all checks due for approval on the current candidate. If uncertain, require FINAL. Never use this exception for a complex task, an incomplete full assessment or a project requiring FINAL.
 
-Before each delegation, include one short line in the request with mode, round/limit, remaining budget, prior verdict and reason for this transition. Include the original requirements, mode boundaries, base and candidate identifiers, previous findings, fixes or objections, and verified check results for code reviews. Freeze each candidate during review. Use a commit or reproducible snapshot including new files. Give inspection instructions and the previous snapshot for a focused comparison. Resolve missing prerequisites before delegating.
+Before spending a round, check that the required sequence fits. Reserve a slot for FINAL whenever required. For example, after a complex fourth-round HOLD with five slots total, stop before another delegation. A local correction may use its last slot for FOCUSED. If the budget cannot cover the remaining checks, report the open findings, evidence and minimum remaining reviews. Exhaustion never grants approval. Never rename a focused review to satisfy FINAL.
+
+Before each delegation, include one short line in the request with risk, target stage, mode, round/limit, remaining budget, prior verdict and reason for this transition. Include the original requirements, mode boundaries, base and candidate identifiers, previous findings, fixes or objections, and verified check results for code reviews. Freeze each candidate during review. Use a commit or reproducible snapshot including new files. Give inspection instructions and the previous snapshot for a focused comparison. Resolve missing prerequisites before delegating.
 
 - **SPEC** challenges the proposed behavior and feasibility of the planned checks. Assess implementation results later.
-- **FULL and FINAL** cover the entire change against the original requirements, including preserved behavior. Update relevant documentation and inspect the final diff before verification. A passing first FULL is sufficient.
-- **FOCUSED** covers only prior findings, counterevidence, changes since review, equivalent failure paths, affected callers and regressions from the fixes. Do not request another whole-change audit. Report any incidentally discovered genuine blocker. A focused pass clears this scope only and cannot authorize a commit.
+- **FULL and FINAL** cover the entire change against the original requirements, including preserved behavior. Update relevant documentation and inspect the final diff before verification.
+- **FOCUSED** covers only prior findings, counterevidence, changes since review, equivalent failure paths, affected callers and regressions from the fixes. Do not request another whole-change audit. Report any incidentally discovered genuine blocker. Ask the reviewer to state whether the cumulative edits satisfy the local correction rule and why.
 
 ## Verify the candidate before spending a review round
 
 Before FULL, FOCUSED and FINAL, the coordinating agent must personally verify the checks required at that stage. SPEC assesses the plan only.
 
-1. Identify required checks from project instructions, CI and acceptance criteria. Include applicable lint, formatting, build and tests. For FOCUSED include mandatory local checks and regressions covering the fixes and equivalent paths. For FULL and FINAL cover the entire change. Only checks due at the current stage determine its verdict. Report publication-only CI as pending and enforce it when due.
+1. Identify required checks from project instructions, CI and acceptance criteria. Include applicable lint, formatting, build and tests. For FOCUSED include mandatory local checks and regressions covering the fixes and equivalent paths. For FULL, FINAL and any potentially closing FOCUSED verify the entire change. Only checks due at the current stage determine its verdict. Report publication-only CI as pending and enforce it when due.
 2. Freeze the checkout before testing. Identify the base and exact candidate, including staged, unstaged and relevant untracked files. A HEAD SHA alone cannot identify a dirty tree.
 3. Run fast required checks such as lint yourself first. For heavy checks, use one runner. Personally inspect the original output or CI job, keeping raw logs out of the reviewer request. Verify the working directory, revision, command, exit status and result summary, including failures, skipped tests and expected coverage. An implementer's assurance, a partial log or a successful wrapper hiding a failed command is insufficient.
 4. Confirm the snapshot still matches after checks and immediately before delegation. Reuse verified results across rounds only for identical inputs, environment and check scope. Run any missing checks. After edits, refresh the snapshot and verify again. If evidence conflicts, investigate and repeat the disputed check directly when permitted.
@@ -67,11 +82,21 @@ Before FULL, FOCUSED and FINAL, the coordinating agent must personally verify th
 
 For each blocker, say what users cannot do, what decision or harm could result, or which mandatory requirement fails. A workaround matters only if accessible, reliable and practical. An undocumented preference, speculative edge case or isolated noncritical test failure alone cannot justify a blocker. Report unrelated base defects separately. A materially wrong result still blocks even when the spec omitted the case.
 
+Judge readiness for the requested stage. On Dev, an explicitly allowed limitation can pass when the system safely clarifies or withholds an unsupported answer and explains why. Verify that fallback. Silently changing the requested period, metric or action can still be P1. Apply mandatory criteria and safety rules at every stage. Report outstanding production checks separately. A Dev verdict grants no production approval.
+
 ## Resolve findings together
 
 Ask the code reviewer to inspect the actual diff and relevant surrounding code. For each P0 or P1 require the violated requirement or supported behavior, location, impact, expected and actual outcome, evidence or reproduction, and base status (introduced, pre-existing or unknown). Separate optional suggestions and unrelated defects. Defer optional improvements after FULL. New preferences cannot become acceptance criteria.
 
-Before submitting fixes for review, group findings by cause. Inspect equivalent paths in scope, fix confirmed instances together and add regression coverage for valid defects and adversarial cases. If a class recurs, pause delegation, explain why the earlier check missed it, reconsider the design and broaden verification across the affected cases. Resume only after checking the revised approach.
+Before submitting fixes for review, group findings by cause. Inspect equivalent paths in scope, fix confirmed instances together and add regression coverage for valid defects and adversarial cases.
+
+If a later review finds the same failure class again, even with different wording or inputs, stop delegating. Before another review, the implementer must show in the conversation:
+
+1. Which rule failed across the cases and why earlier checks missed it.
+2. Which related paths were inspected and how the design or fix addresses the shared cause.
+3. Results for the original failure, new variant and adjacent cases, including behavior that must stay unchanged.
+
+Attach this evidence to the next review. A patch for the latest example alone is insufficient. If the cause remains unresolved, report the gap instead of spending another round.
 
 For intermittent failures, compare base and candidate under matching conditions where possible. Record failures and repeat counts separately. A failure alone does not establish a regression, and passing retries alone do not prove a fix. Report unresolved critical verification as a blocker.
 
@@ -91,10 +116,10 @@ Request exactly one verdict line per review or reassessment. Apply these rules i
 - `VERDICT: COMMIT WITH LIMITATIONS` when only P2 defects remain, with or without P3 suggestions. List and justify each limitation.
 - `VERDICT: COMMIT` when no defects remain. P3 suggestions alone permit this verdict.
 
-Only an independent reassessment or binding rulings resolving all remaining blockers can clear a disputed HOLD without edits. Apply the rulings to the original review and derive its effective verdict using the rules above. Preserve the original verdict and record the resolution separately. A completed FULL or FINAL on the unchanged snapshot can then pass without another round, even at the review limit. Arbitration cannot supply a missing verdict, complete an unfinished review or expand its scope.
+Only an independent reassessment or binding rulings resolving all remaining blockers can clear a disputed HOLD without edits. Apply the rulings to the original review and derive its effective verdict using the rules above. Preserve the original verdict and record the resolution separately. Apply the normal finish rule for the original mode on the unchanged snapshot, even at the review limit. Arbitration cannot supply a missing verdict, complete an unfinished review or expand its scope.
 
-A SPEC pass covers the plan only. A FOCUSED pass still requires FINAL. Any edit invalidates approval of the changed candidate.
+A SPEC pass covers the plan only. Any edit invalidates approval of the changed candidate.
 
-Commit locally only when requested or already authorized, after a passing full review of the exact candidate and successful required checks. Otherwise leave the changes for the user. Follow repository commit conventions.
+Commit locally only when requested or already authorized, after FULL, FINAL or an eligible closing FOCUSED passes for the exact candidate with all required checks successful. Otherwise leave the changes for the user. Follow repository commit conventions.
 
 Report the change, acceptance results, checks run, spec and code review counts, reassessment and arbitration counts, actual reviewer and arbitrator models, last reviewer verdict verbatim, any rulings and effective verdict, accepted limitations, outstanding risks, unverified behavior and commit SHA if created.
