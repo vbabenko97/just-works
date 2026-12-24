@@ -104,6 +104,8 @@ Finish when the acceptance criteria and relevant checks are satisfied. Report th
 
 ## Agents
 
+**Local workloads.** Keep independent analysis, edits and reviews parallel. Coordinate the main session and its agents so only one heavy local job runs at a time on this machine. This includes large builds, full test suites, Docker builds and ML training. Assign each heavy check to one runner and share the result. Queue remaining checks and run them before finishing.
+
 **Delegate concrete independent work when it saves time or improves quality within the user's budget and permissions.** Keep one owner responsible for integration and verification. Delegate broad investigations, independent workstreams, or important independent reviews; handle small targeted work directly. Give writers explicit file ownership, preserve others' edits, and use isolated worktrees when appropriate. Keep working on independent tasks while agents run. Track delegated work under Rule 3 and verify the result before marking it complete. Avoid redundant reviews after the acceptance criteria are met.
 
 **Large input sets.** Delegation usually pays for a large input set (many documents, clips or files to judge): an agent re-reads its whole context on every response, so one long run costs roughly the square of its length. Split by the context each part needs and merge the findings yourself. A set one agent covers in a few dozen responses needs no split.

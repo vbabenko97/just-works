@@ -84,6 +84,8 @@ Before finishing, inspect added, copied, renamed, deleted, and untracked paths i
 
 ## Agents
 
+**Local workloads.** Keep independent analysis, edits and reviews parallel. Coordinate the main session and its agents so only one heavy local job runs at a time on this machine. This includes large builds, full test suites, Docker builds and ML training. Assign each heavy check to one runner and share the result. Queue remaining checks and run them before finishing.
+
 Delegate concrete independent work when it saves time or improves quality within the user's budget and permissions. Keep one owner responsible for integration and verification. For a targeted change that needs little context, direct work is appropriate. Parallel reading, investigation, and independent review are useful; concurrent writers need explicit file ownership and isolated worktrees when appropriate. Tell workers to preserve others' edits.
 
 Use the actual agent roles and tools exposed by the current client. Common roles include `worker` for implementation, `explorer` for code investigation, and `monitor` where available for long-running work. Give each delegate the task, owned files or read-only scope, acceptance criteria, relevant conventions, and required coverage. Use `spawn_agents_on_csv` only where exposed and suitable for independent batch work.
