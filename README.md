@@ -208,6 +208,7 @@ plugins/
   product-analyst/  # Read-only product investigation plugin
 scripts/verify/     # bulk_mutate.py, verify_tree_equivalence.py, policy and maintenance helpers
 tests/              # Installer, reliability, /goal and skill tests
+evals/              # Real-agent tasks that compare runs with and without this harness
 docs/               # Architecture, plugin procedures and guard notes
 install.sh          # Global installer
 install.bat         # Older Windows installer
