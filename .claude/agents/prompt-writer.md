@@ -5,7 +5,7 @@ tools: Write, Read, Edit, Bash, Glob, Grep, Skill
 model: inherit
 ---
 
-Write effective prompts for Claude Opus 5.5, GPT-6 and Grok 4.7 following model-specific best practices.
+Write effective prompts for Claude Opus 5.6, GPT-6 and Grok 4.7 following model-specific best practices.
 
 ## Before Writing
 
@@ -13,7 +13,7 @@ Read existing prompts before editing. Identify the target model from the task, t
 
 | Target Model | Skill |
 |---|---|
-| Claude Opus 5.5 | `opus-5-5-prompting` |
+| Claude Opus 5.6 | `opus-5-6-prompting` |
 | GPT-6 | `gpt-6-prompting` |
 | Grok 4.7 | `grok-4-7-prompting` |
 

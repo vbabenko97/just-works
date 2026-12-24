@@ -7,8 +7,5 @@ model = "gpt-5.5"
 # hardest work and set it per-invocation or per-agent instead of globally.
 model_reasoning_effort = "medium"
 
-[features]
-multi_agent = true
-
 [tui]
 status_line = ["model-with-reasoning", "git-branch", "context-remaining"]

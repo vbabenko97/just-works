@@ -66,8 +66,8 @@ Use the global installer for Codex setup. This repo's `.codex/config.toml` also 
 | Data analysis | `ai-analyst-pipeline` six-phase analysis of CSV or Excel data, from framing the question to validated findings, charts and delivery |
 | ML experiment discipline | `ml-problem-and-data-audit` problem contract, data, split, and leakage audit with a readiness verdict<br>`ml-experiment-protocol` baselines, fair comparison, and protected final test<br>`ml-provenance-and-handoff` run records and reproducible result notes<br>`scikit-learn` implementation patterns that follow the accepted protocol |
 | Document work | `lossless-doc-compress` compression with preservation checks<br>`human-writing` for documents that readers outside the project can follow<br>`staged-docs` for building a document with its author piece by piece, invoke manually with `/staged-docs <topic>` |
-| Predictive UX evaluation of web UIs | `predictive-ux-evaluation` |
-| Model-specific prompt engineering | `opus-5-5-prompting` Claude Opus 5.5, `gpt-6-prompting` GPT-6, `grok-4-7-prompting` Grok 4.7<br>`claude-science-prompting` research prompts for Claude Science<br>`safe-prompt-rewriter` clearer, policy-compliant rewrites of a prompt |
+| Web interface design | `design` prototypes of one UI piece behind a picker, predictive usability evaluation, motion, typography and hierarchy, fixes for a generic look, and mobile feel |
+| Model-specific prompt engineering | `opus-5-6-prompting` Claude Opus 5.6, `gpt-6-prompting` GPT-6, `grok-4-7-prompting` Grok 4.7<br>`claude-science-prompting` research prompts for Claude Science<br>`safe-prompt-rewriter` clearer, policy-compliant rewrites of a prompt |
 | Presentations | `powerpoint-designer` finished `.pptx` decks, slide-by-slide design briefs and critiques |
 | Skill and MCP authoring | `skill-creator` creating, editing and evaluating skills<br>`mcp-builder` designing MCP servers that connect a model to external services |
 | Blender 5.2 expert tools | `scenario-blender-expert` router + 12 specialists, from scenario-labs/skills |

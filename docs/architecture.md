@@ -19,19 +19,19 @@ Two parallel provider directories plus distribution scaffolding:
 - `flutter-code-writer` (Dart/Flutter)
 
 Two more writers take the same kind of delegated workstream for their file types:
-- `prompt-writer` (Fable, Opus, GPT, Gemini)
+- `prompt-writer` (Opus, GPT, Grok)
 - `diagrammer` (PlantUML, C4-PlantUML)
 
 The rest are task agents — `reviewer`, `test-runner`, `docs-agent`, `refactor-agent`, `cv-claim-verifier` (read-only factual review of application material) — and a personal-finance set (`personal-cfo-agent`, `risk-officer-agent`, `investment-committee-agent`, `career-capital-agent`).
 
-**Skills** (`.claude/skills/`, `.codex/skills/`) — 96 skills in `.claude/skills/` and 72 in `.codex/skills/`, counted by `SKILL.md`; all 72 Codex skills are identical copies of their `.claude/` counterparts, except that the Codex copy of `staged-docs` adds `agents/openai.yaml`, and the other 24 are Claude-only. Claude also has two workspace directories without `SKILL.md`. Skills cover:
+**Skills** (`.claude/skills/`, `.codex/skills/`) — 92 skills in `.claude/skills/` and 71 in `.codex/skills/`, counted by `SKILL.md`; all 71 Codex skills are identical copies of their `.claude/` counterparts, except that the Codex copy of `staged-docs` adds `agents/openai.yaml`, and the other 21 are Claude-only. Claude also has two workspace directories without `SKILL.md`. Skills cover:
 - coding standards per language
 - architecture patterns (DDD, feature-driven)
 - cross-dialect SQL (`sql-assistant`)
-- model-specific prompting (`opus-5-5-prompting`, `gpt-6-prompting`, `grok-4-7-prompting`, `claude-science-prompting`) and prompt rewriting (`safe-prompt-rewriter`)
+- model-specific prompting (`opus-5-6-prompting`, `gpt-6-prompting`, `grok-4-7-prompting`, `claude-science-prompting`) and prompt rewriting (`safe-prompt-rewriter`)
 - ML and document work (`ml-system-design`, `ml-system-design-review`, `ai-stage-gate`, `lossless-doc-compress`, `human-writing`, `staged-docs`; `staged-docs` is manual-only)
 - ML experiment discipline (`ml-problem-and-data-audit`, `ml-experiment-protocol`, `ml-provenance-and-handoff`, `scikit-learn`)
-- predictive UX evaluation (`predictive-ux-evaluation`)
+- web interface design and predictive usability evaluation (`design`)
 - data analysis (`ai-analyst-pipeline`)
 - code and repository quality (`clean-code-reviewer`, `repo-professionalizer`)
 - skill and MCP server authoring (`skill-creator`, `mcp-builder`)

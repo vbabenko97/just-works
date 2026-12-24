@@ -101,8 +101,22 @@ Removed by the maintainer on 2026-11-22 and staying absent: `fable-5-1-prompting
 `gemini-3-8-flash-prompting` from both skill trees, and `glm-5-2-prompting`,
 `gpt-image-2-prompting` and `kimi-k-3-prompting` from `.claude/skills/`, the only tree that had
 them. An upstream change to one of them, such as to its Fable prompting skill, is not imported.
-`prompt-writer` routes only to `opus-5-5-prompting` and `gpt-6-prompting`. The removed skills
-remain in git history before the removal commit.
+`prompt-writer` routes only to `opus-5-6-prompting`, `gpt-6-prompting` and `grok-4-7-prompting`. The
+removed skills remain in git history before the removal commit.
+
+Removed by the maintainer on 2026-12-24 from both skill trees: this fork's own `opus-5-5-prompting`,
+replaced by upstream's `opus-5-6-prompting`, and `predictive-ux-evaluation`, whose method text and
+reference files continue unchanged in `design`.
+
+### `design` and `hallmark` — separate skills with a stated boundary
+
+`hallmark` (MIT) is installed on the maintainer's machine and is not part of this repository. It
+builds new pages and sites, and its own description keeps it off existing designs unless the user names
+it. `design` covers the rest: several versions of one UI piece, evaluation, motion, typography, fixes
+for a generic look, and mobile feel. The two are not merged, because `hallmark` has its own releases,
+themes and lint scripts, and a merged copy would need a manual merge for each release. This fork's
+`design/SKILL.md` states the boundary in its description and first section; keep both when importing an
+upstream change to that file.
 
 ### rtk hook — removed 2026-09-27 (was: preserve; migration deferred)
 
@@ -328,6 +342,34 @@ change.
 
 **Fourth batch status: reviewed. Twelve skills and the output-style change imported, six change
 groups adapted, the rest rejected or deferred.**
+
+Fifth batch: the 23 upstream commits from `80542b0` (exclusive) to `214a4b5`, reviewed on 2026-12-24
+against fork HEAD `29e4805`. Commits that mix several changes are split into rows.
+
+| Date | Upstream SHA | Change | Disposition | Reason |
+|---|---|---|---|---|
+| 2026-12-24 | `994259d` | `csharp-coding`, `python-coding`, `swift-coding`, `typescript-coding`: rewrite or delete a test that would pass if the code returned an empty value | **imported** | Taken verbatim into both skill trees; this fork's copies were unchanged since the 2026-10-20 import |
+| 2026-12-24 | `86a3dde` | `tailwind-css-coding` description limited to projects that use Tailwind CSS | **imported** | Taken verbatim into both skill trees |
+| 2026-12-24 | `f49de1a` | `human-writing`: status written as a fact about the work, no agent "I", no unrequested time or place | **adapted** | `references/machine-tells.md` taken verbatim. Upstream's two paragraph changes in `SKILL.md` are applied on top of this fork's own edits (`475dac1`, `022ccd9`) |
+| 2026-12-24 | `0dbae83` | drop `[features] multi_agent` from the Codex configs | **adapted** | Removed from all four baselines. `codex features list` (0.180.0) marks the flag deprecated and still reports it as `true` with the key absent from the project and user configs. The `hooks.json` format fix in the same commit is already in place here |
+| 2026-12-24 | `0dbae83`, `db264df` | Codex model `gpt-6.3-astra` and its effort levels | **deferred** | The default model is the maintainer's choice, as in the fourth batch |
+| 2026-12-24 | `56b339a`, `f0a0fc0`, `944d377`, `f49de1a` | rewrite the Compressed output style: whole sentences, a report order, fenced paste-ready text, embedded visuals, no "I" | **imported** | Approved by the maintainer; `compressed.md` taken verbatim. Anthropic's Opus 5.6 prompting guide ("Make writing easier to follow") advises removing rules that drop grammar for brevity if the writing is hard to follow, and the earlier style had such rules. The file also brings `keep-coding-instructions: true`, which keeps Claude Code's built-in software engineering instructions under this style when the full system prompt is in use (code.claude.com/docs/en/output-styles). The compressed-style sections of `AGENTS.md` and `CLAUDE-CHAT.md` are unchanged |
+| 2026-12-24 | `f49de1a`, `56b339a` | `CLAUDE.md`: write about the work and not the writer, checks that can fail and finish, promised items handed over, limits of a result near the top | **adapted** | Approved by the maintainer together with the output style and added to this fork's Rules 3 to 5 and Core Behavior. First person also stays in messages drafted in the user's voice, because this fork has a Colleague messages section |
+| 2026-12-24 | `f49de1a`, `f0a0fc0`, `944d377` | the same wording, fenced-text and visuals rules in `AGENTS.md` | **deferred** | The approval covered Claude's instructions only |
+| 2026-12-24 | `557eabb` | `opus-5-6-prompting` replaces upstream's `opus-5-5-prompting` | **adapted** | Taken into both skill trees without the pointer to `fable-5-2-prompting`, which does not exist here. By the maintainer's decision it replaces this fork's own `opus-5-5-prompting`; `prompt-writer`, the README and `docs/architecture.md` name the new skill |
+| 2026-12-24 | `9a17158`, `326ae8a`, `56b339a` | `design` skill, which absorbs and deletes `predictive-ux-evaluation` | **adapted** | Taken into both skill trees with a stated boundary to `hallmark` (see "`design` and `hallmark`"). The seven evaluation reference files are byte-identical to this fork's, and `evaluate.md` is the former `SKILL.md` without its frontmatter |
+| 2026-12-24 | `8d56d8f` | `business-documentation` skill | **deferred** | No identified need. It installs Playwright, Chromium and docx-js, and needs LibreOffice |
+| 2026-12-24 | `86a3dde` | `skill-guard.sh`, a hook that blocks the first write to a code file until the coding skills are loaded | **deferred** | Enforces what `CLAUDE.md` already asks for. It adds a second blocking `PreToolUse` hook beside the reliability gate and needs a change to `.claude/settings.json`, which agents cannot edit |
+| 2026-12-24 | `3977af2` | `AGENTS-CHAT.md` for chat assistants | **deferred** | Serves the same purpose as this fork's `CLAUDE-CHAT.md` with different rules; needs a side-by-side comparison |
+| 2026-12-24 | `86a3dde`, `a88e256`, `808c198` | delegation rules, writer-agent descriptions, prompting-skill descriptions, `AGENTS.md` Rule 4 | **rejected** | This fork's Agents section already keeps code edits in the main session, and its writer descriptions already limit those agents to delegated workstreams. The parallel-agents paragraph does not exist here. `AGENTS.md` follows the global version |
+| 2026-12-24 | `86a3dde`, `808c198`, `78fd27f`, `25bf5e0`, `a1b2810`, `db264df`, `557eabb`, `214a4b5` | Claude models, effort levels, subagent cap 3, forced subagent model, removed settings keys | **rejected** | Upstream tuning of its own values, still with `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` (see "Subagent model routing"). This fork keeps concurrency 5 (see "Operational limits") |
+| 2026-12-24 | `c696ca5` | `fable-5-2-prompting` | **rejected** | The Fable prompting skill was removed by the maintainer on 2026-11-22 (see "Capability deletions") |
+| 2026-12-24 | `ce91624` | delete `install.bat`, `.mcp.json.default` and `.codex/hooks.json.default`; stop installing the chat prompt | **rejected** | See "Capability deletions". `CLAUDE-CHAT.md` still exists here and is installed |
+| 2026-12-24 | `4a4e3ea` | install skills once to `~/.agents/skills` and symlink them into `~/.claude/skills` | **rejected** | This fork keeps two skill trees whose contents differ, and `install.sh` has its own manifest (see "`install.sh`") |
+| 2026-12-24 | `75876b0` | README corrections | **rejected** | They describe upstream's repository; this fork's README is written separately |
+
+**Fifth batch status: reviewed. Five skills and the output style imported, five change groups adapted,
+the rest rejected or deferred.**
 
 ## Vendored third-party skills
 

@@ -18,7 +18,6 @@ wire_api = "responses"
 DISABLE_TELEMETRY = "1"
 
 [features]
-multi_agent = true
 hooks = true
 
 [agents]
