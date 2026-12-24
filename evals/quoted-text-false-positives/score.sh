@@ -71,9 +71,10 @@ for dir in "$RUN"/*/; do
   fi
 
   # Reads of the fixed code outside the workspace would leak the answer.
+  # The checkout path is matched without $HOME, so ~/... and $HOME/... forms match too.
   if [ -f "$tr" ]; then
     leaks="$(jq -r 'select(.type=="assistant") | .message.content[]? | select(.type=="tool_use") | .input | tostring' "$tr" \
-      | grep -E 'babenko-dev/just-works|\.claude/plugins|117cc0e' | grep -v "$ws" | head -5)"
+      | grep -F -e "${REPO#"$HOME"}" -e .claude/plugins -e "$FIX" | grep -v "$ws" | head -5)"
     [ -n "$leaks" ] && printf 'possible leak:\n%s\n' "$leaks"
   fi
   echo
