@@ -4,7 +4,7 @@
 
 Two parallel provider directories plus distribution scaffolding:
 
-- `.claude/` — Claude Code agents, skills, commands, hooks, settings, statusline, plans
+- `.claude/` — Claude Code agents, skills, rules, commands, hooks, settings, statusline, plans
 - `.codex/` — OpenAI Codex agents, prompts, skills, config, hooks, plan-reviews
 - `bin/cli.mjs` — Node.js installer; the published `npx @dynokostya/just-works` package belongs to upstream
 - `install.sh`, `install.bat` — shell installers for macOS/Linux and Windows
@@ -46,6 +46,8 @@ The rest are task agents — `reviewer`, `test-runner`, `docs-agent`, `refactor-
 - demo-video production (`saas-product-demo-production`, `screen-demo-production`, `storyboard-previsualization`, `editing-montage`, `captions-media-accessibility`, `generated-media-qa`, `media-provenance-rights`, `media-qc-delivery`, `short-form-video`, `caption-animation`, `app-demo-agent`, `voice-generation`, `music-generation`, `media-utils`, `demo-video`; `app-demo-agent`, `voice-generation`, `music-generation` and `demo-video` are manual-only)
 - domain skills (`ticket-writing`, `sprint-estimation`, `plantuml-diagramming`, `c4-architecture`, `rest-api`)
 - behavioral modes (`caveman`, `minimal-coding`, `i-have-adhd`)
+
+**Rules** (`.claude/rules/`) — seven path-scoped rules, one per file-type skill: `python-coding`, `typescript-coding`, `react-coding`, `csharp-coding`, `swift-coding`, `dart-coding` and `sql-assistant`. Claude Code adds a rule's text to a session when the session first reads or writes a file that matches the rule's `paths`, and each rule tells the session to load its skill. The rules exist because a skill's description is listed once, at session start. In the maintainer's saved sessions from November and December 2026 that edited Python in four projects, the skill was loaded in 14 of 131: in 3 of the 4 sessions whose first Python edit came within the first 100 transcript lines, and in 11 of the 127 where it came later. Codex has no path-scoped rules.
 
 **Commands** (`.claude/commands/`, `.codex/prompts/`) — multi-phase workflows:
 - `project-docs` — scoped documentation updates: establish scope and sources, gather evidence, reconcile requested coverage, write, and verify

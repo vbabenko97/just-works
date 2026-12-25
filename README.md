@@ -9,7 +9,7 @@ Fork of [dynokostya/just-works](https://github.com/dynokostya/just-works), maint
 ```mermaid
 flowchart LR
   subgraph repo["This repository"]
-    claude[".claude/: agents, skills,<br>commands, output-styles"]
+    claude[".claude/: agents, skills,<br>commands, output-styles, rules"]
     claudemd["CLAUDE.md, CLAUDE-CHAT.md"]
     codex[".codex/: agents, prompts"]
     agentsmd["AGENTS.md"]
@@ -50,7 +50,7 @@ Use the global installer for Codex setup. This repo's `.codex/config.toml` also 
 
 **Commands** — `project-docs` and `git-sync` (Claude & Codex), `plan-reviewer` (Codex).
 
-**Skills** — applied automatically based on task intent or, for language and framework skills, the file type being edited.
+**Skills** — applied automatically based on task intent or, for language and framework skills, the file type being edited. In Claude Code, path-scoped rules in `.claude/rules/` tell a session to load the matching skill when it first reads or writes a Python, TypeScript, React, C#, Swift, Dart or SQL file.
 
 | Area | Skills |
 |---|---|
@@ -97,7 +97,7 @@ Compression reports the preservation checks performed and their limits; it canno
 
 ## Installation
 
-`install.sh` installs agents, skills, commands, and settings globally to `~/.claude/`, `~/.codex/`, and `~/.agents/skills/`. Before copying, it asks whether to back up the existing destinations to `~/just-works-backups/<timestamp>/`; without a terminal it backs up without asking, and answering "n" or passing `--no-backup` turns backups off. A run that backs up keeps the newest three of these `<timestamp>` directories and deletes older ones; `--keep-backups N` changes the count, `--keep-backups 0` keeps all, and other entries in `~/just-works-backups/` are never touched. An existing `settings.json`, `config.toml`, or `hooks.json` is kept unless you pass `--replace-config`, and entries you added under names this repo doesn't ship are left in place. On each side that runs, `CLAUDE.md` and `CLAUDE-CHAT.md` (Claude) and `AGENTS.md` (Codex) are overwritten — `--skip-config` does not protect them — and so is `statusline-command.sh` unless you pass `--skip-statusline`; all are backed up when backups are on.
+`install.sh` installs agents, skills, commands, rules, and settings globally to `~/.claude/`, `~/.codex/`, and `~/.agents/skills/`. Before copying, it asks whether to back up the existing destinations to `~/just-works-backups/<timestamp>/`; without a terminal it backs up without asking, and answering "n" or passing `--no-backup` turns backups off. A run that backs up keeps the newest three of these `<timestamp>` directories and deletes older ones; `--keep-backups N` changes the count, `--keep-backups 0` keeps all, and other entries in `~/just-works-backups/` are never touched. An existing `settings.json`, `config.toml`, or `hooks.json` is kept unless you pass `--replace-config`, and entries you added under names this repo doesn't ship are left in place. On each side that runs, `CLAUDE.md` and `CLAUDE-CHAT.md` (Claude) and `AGENTS.md` (Codex) are overwritten — `--skip-config` does not protect them — and so is `statusline-command.sh` unless you pass `--skip-statusline`; all are backed up when backups are on.
 
 ### From source
 
@@ -193,6 +193,7 @@ To update a plugin, run `claude plugin marketplace update just-works`, then `cla
   skills/           # Coding and prompting standards
   commands/         # Multi-step workflows (project-docs, git-sync)
   output-styles/    # Selectable output styles (compressed)
+  rules/            # Path-scoped rules that load the matching coding skill
   hooks/            # maintenance_auth.py (owner maintenance check)
   settings.json     # Permissions, hooks, env, MCP toggles
 .codex/

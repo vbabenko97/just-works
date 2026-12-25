@@ -70,6 +70,7 @@ if "%SKIP_SKILLS_CLAUDE%"=="1" (
 )
 call :install_dir "%SCRIPT_DIR%.claude\commands"  "%CLAUDE_HOME%\commands" "commands"
 call :install_dir "%SCRIPT_DIR%.claude\output-styles"  "%CLAUDE_HOME%\output-styles" "output-styles"
+call :install_dir "%SCRIPT_DIR%.claude\rules"     "%CLAUDE_HOME%\rules"    "rules"
 if "%PERSONAL%"=="1" call :install_dir "%SCRIPT_DIR%.claude\hooks"     "%CLAUDE_HOME%\hooks"    "hooks"
 
 if "%SKIP_CONFIG%"=="1" (
@@ -251,6 +252,7 @@ echo     agents\       Agent definitions (python-code-writer, prompt-writer, ...
 echo     skills\       Coding and prompting standards
 echo     commands\     Workflows (project-docs, git-sync)
 echo     output-styles\  Selectable output styles (compressed, ...)
+echo     rules\        Path-scoped rules that load the matching coding skill
 echo     settings.json             Permission and hook configuration
 echo     CLAUDE.md                 Global behavioral instructions
 echo     statusline-command.sh     Status line script

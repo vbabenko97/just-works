@@ -90,6 +90,7 @@ What gets installed:
     skills/       Coding and prompting standards
     commands/     Workflows (project-docs, git-sync)
     output-styles/  Selectable output styles (compressed, ...)
+    rules/        Path-scoped rules that load the matching coding skill
     settings.json             Permission and hook configuration
     CLAUDE.md                 Global behavioral instructions
     statusline-command.sh     Status line script
@@ -425,6 +426,7 @@ if ! $CODEX_ONLY; then
     fi
     install_dir  "${SCRIPT_DIR}/.claude/commands"  "${CLAUDE_HOME}/commands" "commands"
     install_dir  "${SCRIPT_DIR}/.claude/output-styles"  "${CLAUDE_HOME}/output-styles" "output-styles"
+    install_dir  "${SCRIPT_DIR}/.claude/rules"     "${CLAUDE_HOME}/rules"    "rules"
     if $PERSONAL; then
         install_dir  "${SCRIPT_DIR}/.claude/hooks"     "${CLAUDE_HOME}/hooks"    "hooks"
     fi
