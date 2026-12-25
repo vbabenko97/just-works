@@ -81,7 +81,7 @@ Use the global installer for Codex setup. This repo's `.codex/config.toml` also 
 | Independent review | [`independent-review-loop`](.claude/skills/independent-review-loop/SKILL.md) runs bounded review and fix rounds with an independent reviewer. Invoke with `/independent-review-loop` in Claude or [`$independent-review-loop`](.codex/skills/independent-review-loop/SKILL.md) in Codex. |
 | Behavioral modes | `minimal-coding`<br>`i-have-adhd` output shaped for a reader with ADHD, invoke with `/i-have-adhd` |
 
-**Permission rules** — this repo's `.claude/settings.json` denies `Read` access to `.env` files, `*.pem`, `*.key`, credentials, cloud configs, SSH keys, Terraform state, and database files. The global install template, `settings.json.default`, has an empty deny-list.
+**Permission rules** — this repo's `.claude/settings.json` denies `Read` access to `.env` files except `.env.example`, `*.pem`, `*.key`, credentials, cloud configs, SSH keys, Terraform state, and database files. The global install template, `settings.json.default`, has an empty deny-list.
 
 ## Documentation workflows
 

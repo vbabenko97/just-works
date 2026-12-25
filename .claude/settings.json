@@ -52,16 +52,10 @@
       "Read(**/.azure/**)",
       "Read(**/*.sqlite)",
       "Read(**/*.db)",
-      "Read(**/node_modules/**)",
-      "Read(**/dist/**)",
-      "Read(**/build/**)",
-      "Read(**/.next/**)",
-      "Read(**/target/**)",
-      "Read(**/coverage/**)",
-      "Read(**/*.min.js)",
-      "Read(**/*.map)",
       "Edit(.env)",
-      "Edit(**/.env*)"
+      "Edit(**/.env*)",
+      "Read(!.env.example)",
+      "Edit(!.env.example)"
     ],
     "defaultMode": "acceptEdits"
   },
