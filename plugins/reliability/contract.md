@@ -1,7 +1,9 @@
 # Reliability contract
 
-Delivered to every subagent at start. A repository can replace this text by declaring
-`contract` in `.claude/reliability-policy.json`; it cannot remove the delivery.
+Delivered to every subagent at start. A repository can add text of its own by declaring
+`contract` in `.claude/reliability-policy.json`; it cannot replace this text or stop its
+delivery. In every repository a subagent's tool calls are refused until its delivery is
+on record.
 
 Explore and Plan do not read CLAUDE.md, so for them this is the only copy of the
 rules they get.
@@ -19,8 +21,9 @@ relaxes them for Bash:
 - privilege escalation: `sudo`, `doas`, `su`
 - text executed without inspection: piping into a shell, `curl | sh`, `base64 -d`,
   `eval`
-- mutation whose target set cannot be bounded: shell loops, command substitution,
-  globs, brace ranges, variable-derived targets
+- overwriting, moving or deleting files the command line does not name: `mv`, `cp`,
+  `sed -i`, `git add` and the like with a glob or a brace range, inside a loop or
+  behind `xargs`, or with a variable that the same command line does not set
 - editing the configuration that governs the agent: `.claude/settings.json`,
   `.claude/settings.local.json`, `.claude/hooks/`, `.claude/reliability-policy.json`,
   `.claude/allowed-scripts.json`, and the same paths under `~`
@@ -36,7 +39,6 @@ With a valid `.claude/reliability-policy.json`:
 - build and package runners are refused: `make`, `npm run`, `gradle`, `cargo run`
 - opaque payloads must be pinned: `git apply`, `git am`, `patch`, local installs
 - additional protected paths
-- subagent contract receipts required before any tool call
 
 Policy only ever adds. There is no key that permits something the universal rules
 refuse.

@@ -30,56 +30,46 @@ MUST_ALLOW cases copied case by case, including the three historical false posit
 the loop variable named `ln`, the word `patch` appearing as search data, and the
 unexpanded `$CLAUDE_PROJECT_DIR` in a script path that must *stay* refused.
 
-**Search data and file names in read-only commands (observed 2026-09-26 and
-2026-10-06, the same class as `patch`).** `DESTRUCTIVE`, `MUTATORS` and `UNBOUNDED`
-were matched against the raw command text. The read-only `ls tests/install/*.py` was
-refused because `\binstall\b` in `MUTATORS` matched the path segment and the glob
-tripped `UNBOUNDED`; a `grep` whose quoted pattern held `|sh -c` matched the
-pipe-to-shell pattern. `scrub_literal_reads` in `plugins/reliability/hooks/rules.py`
-now cuts each segment that only reads down to its command name before those lists are
-matched. A segment qualifies when its command is in `LITERAL_READ_HEADS` (`find` only
-without an action such as `-exec` or `-delete`) and it has no command or process
-substitution and no output redirect other than to `/dev/null`. Descriptor duplication
-such as `2>&1` is removed first, because it writes no file and the split would
-otherwise cut the command at its `&`. Separators and every
-other segment are kept verbatim, so `| sh` and `| xargs rm` still match. Because the
-scrub deletes text that `split_segments` delimited, it is skipped for any command
-where that split can disagree with bash: an escaped quote, separator or redirection
-character (`\>&1` is not a redirection, so its `&` separates commands), a heredoc,
-command or process substitution, `${`, an unquoted `#`, an unquoted and unescaped
-parenthesis (a zsh glob qualifier such as `*(e:'...':)` runs code), or a quote left
-open.
-`grep -F 'x\' f ; sudo id` shows why: the split never closes the quote, so without
-that check the whole line read as one grep. The corpus holds the refused commands
-verbatim in MUST_ALLOW and their dangerous neighbours in MUST_DENY.
+**Text that is not a command (observed 2026-09-26 to 2026-12-24, the same class as
+`patch`).** A pattern matched against the raw command text finds commands where there are
+none: `install` in the path `tests/install/*.py`, `|sh -c` in a `grep` pattern,
+`for … in` in a commit message, a Python program in a here-document. It also misses a
+command that stands behind `(`, `then` or `timeout 60`. `plugins/reliability/hooks/shell.py`
+therefore lists the simple commands of a command line by structure. Quoted text is opaque
+there, a here-document belongs to the command that reads it, and commands inside
+substitutions, subshells, loops, conditions and functions are listed like any other. So
+are the commands in a program for a shell: `bash -c '...'`, `ssh host '...'`, or a script
+that the same command line writes and runs. `rules.py` judges what is listed:
 
-**Quoted text in mutating commands (observed 2026-11-22).** Mutating commands were
-refused for text the shell treats as literal. `rsync -a --exclude='/*-workspace/' src/
-dst/` tripped the glob pattern, a commit message holding `for … in` tripped the loop
-pattern, and a `grep` whose quoted pattern held `\|` was never scrubbed, so `cp` and
-`find` inside the pattern read as commands. `plugins/reliability/hooks/rules.py` now
-treats an escaped separator, redirection character or newline as a scrub hazard only
-outside quotes (`ESCAPED_SEPARATOR`), because inside quotes bash and the split both keep
-it literal. `unbounded_deny` matches the loop and glob patterns against the unquoted
-text, except that a segment running git keeps its quoted text for the glob pattern:
-git expands a quoted pathspec such as `'*.log'` itself. Both apply only where
-`split_agrees_with_bash` holds, the condition the scrub already used; otherwise the raw
-text is judged as before. The patterns for command words and expansions (`find`,
-`xargs`, `parallel`, `$VAR`, `$(`, backticks, brace ranges) keep the raw text, because
-bash expands `"$DEST"` inside double quotes and runs a quoted or brace-expanded command
-word such as `"find"` or `{"xargs",}`. The corpus holds the refused commands in
-MUST_ALLOW and their neighbours in MUST_DENY, among them `git add -- '*.py'` and a loop
-over quoted words.
+- `destructive_operation` matches `DESTRUCTIVE` against the command line without the
+  arguments of commands that run nothing they are given (`TEXT_ARGUMENTS`, `GIT_TEXT`).
+  Where their output goes stays visible, so `| sh` and `> /dev/disk2` still match. Printed
+  text and here-documents count when another command may run them: it gets them through a
+  pipe, a substitution or a file, and is not in `READS_DATA`.
+- `unbounded_targets` looks only at what a command overwrites: the arguments of
+  `OVERWRITERS`, `GIT_OVERWRITERS` and in-place `sed` or `perl`, and the target of a
+  redirect. A variable is known when the command line gives it one value and that value is
+  a literal or a single result such as `$(mktemp -d)`. After `cd` to a directory that is
+  not known, a relative target is not known either (`with_places`). git expands a quoted
+  pathspec such as `'*.log'` itself, so quoting does not excuse a glob there.
+- The protected paths are also compared with the paths a command names indirectly, after
+  `cd ~/.claude`, or as in `cp a/settings.json ~/.claude/` (`with_implied_paths`).
+
+`shell.steps` raises `Unclear` for syntax it does not follow, such as `case`, an array or
+a zsh glob qualifier (`*(e:'...':)` runs code). The patterns then match the raw text, and
+the parts of the line between separators that can be read are also judged by structure
+(`readable_steps`). `test_bash_corpus.py` and `test_optional_policy.py` hold the refused
+commands next to their dangerous neighbours, and `test_shell.py` checks the reading itself.
 
 **Also observed 2026-09-26, policy layer.** A session judges every command by its own
-project's policy: `guard_bash.py:49-50` takes the project from `CLAUDE_PROJECT_DIR`,
+project's policy: `guard_bash.py:53-54` takes the project from `CLAUDE_PROJECT_DIR`,
 the policy is loaded from it (`engine.py:46`), and a `cd` inside the command is not
 followed. From a just-works session, commands run in another repository are held to
 this repository's policy. That fails closed — following a `cd` would let a command
 step outside the policy — so work on another repository from a session opened there.
 Inside that behaviour sits one defect: `deno` is listed as an interpreter
-(`policy.py:77-78`) and only `run` is skipped before the script argument
-(`policy.py:401-405`), so `deno fmt`, `deno lint` and `deno check`, which execute
+(`INTERPRETERS` in `rules.py`) and only `run` is skipped before the script argument
+(`classify_segment` in `policy.py`), so `deno fmt`, `deno lint` and `deno check`, which execute
 nothing, are refused as the unreviewed scripts `fmt`, `lint` and `check`. `deno test`
 executes local code and is refused correctly. Recorded only; the rules are unchanged.
 

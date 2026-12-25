@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """guard_common.py's PreToolUse receipt check is universal: any payload carrying
 agent_id gets verified against the currently composed contract, regardless of
-policy state and regardless of require_subagent_receipts. Only a payload with no
-agent_id at all (a main-thread call) is unaffected.
+policy state and regardless of require_subagent_receipts. A payload with no agent_id
+at all (a main-thread call) is unaffected, and so is a WebFetch call by the built-in
+web-fetch agent, which never gets a plugin's SubagentStart hook.
 
 Runs guard_common.py as the real subprocess — the same command hooks.json invokes
 it through run_gate.sh with — not by calling its functions in-process.
@@ -109,6 +110,17 @@ def main() -> int:
             check(decision == "no opinion",
                   f"[{label}] subagent with a valid, current receipt is not "
                   f"refused", reason)
+
+            # ---- built-in web-fetch agent: no plugin hook can reach its start ---
+            fetch = payload_for(session=f"s-{label}-fetch", agent=f"a-{label}-fetch",
+                                agent_type="web-fetch", tool_name="WebFetch",
+                                tool_input={"url": "https://example.com"})
+            decision, reason = run_guard(repo, fetch, env_extra)
+            check(decision == "no opinion",
+                  f"[{label}] the built-in web-fetch agent may fetch", reason)
+            decision, reason = run_guard(repo, {**fetch, "tool_name": "Read"}, env_extra)
+            check(decision == "deny",
+                  f"[{label}] an agent of that type gets no other tool", reason)
 
         # The "unflagged" fixture in the loop above has require_subagent_receipts
         # set to false and still gets denied/allowed identically to "valid" — that

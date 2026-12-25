@@ -4,7 +4,7 @@ mandatory, a declared repository contract becomes mandatory the moment it's
 declared, and the four-part order — universal, operational, repository addition,
 closing reminder — holds regardless of what a repository's own addition contains.
 
-Runs against a sandboxed copy of paths.py/policy.py/rules.py rooted at a temp
+Runs against a sandboxed copy of paths.py and the modules it imports, rooted at a temp
 directory, not the real plugins/reliability/ install — the point is to simulate a
 missing or unreadable bundled file without ever touching what's actually shipped.
 
@@ -64,7 +64,7 @@ def main() -> int:
         plugin_root = root / "plugin"
         hooks_dir = plugin_root / "hooks"
         hooks_dir.mkdir(parents=True)
-        for name in ("paths.py", "policy.py", "rules.py"):
+        for name in ("paths.py", "policy.py", "rules.py", "shell.py"):
             shutil.copy(REAL_HOOKS / name, hooks_dir / name)
         sys.path.insert(0, str(hooks_dir))
         import paths  # noqa: E402  (the sandboxed copy, not the real install)

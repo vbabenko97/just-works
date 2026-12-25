@@ -6,12 +6,14 @@ best-effort by construction. What can be enforced is the consequence: every tool
 call carrying an `agent_id` must present a receipt written when the contract was
 delivered, or the call is refused. The subagent still starts. It cannot act.
 
-The key is (repository identity, session id, agent id, agent type, contract
-version). All five, because each removes a way to reuse a receipt: a different repo,
-a new session, a different agent in the same session, a different agent type with a
-recycled id, or a stale contract. Receipts live under ${CLAUDE_PLUGIN_DATA}, not in
-the repository, so an agent that can write files in the repository cannot forge the
-proof that it was constrained.
+The key is (session id, agent id, agent type, contract digest). Each removes a way to
+reuse a receipt: a new session, a different agent in the same session, a different
+agent type with a recycled id, or a contract that differs from the one that applies
+now, including the contract of another repository. The repository itself is not part of
+the key: Codex reports the directory of each command, so an agent that changes
+directory would lose its receipt while the same rules still apply. Receipts live under
+${CLAUDE_PLUGIN_DATA}, not in the repository, so an agent that can write files in the
+repository cannot forge the proof that it was constrained.
 """
 from __future__ import annotations
 
@@ -32,10 +34,15 @@ def is_subagent(payload: dict) -> bool:
     return bool(payload.get("agent_id"))
 
 
-def _path(project: str, session_id: str, agent_id: str) -> pathlib.Path:
+def _name(session_id: str, agent_id: str) -> str:
+    """The receipt's place inside a repository's directory."""
     safe_session = "".join(c for c in str(session_id) if c.isalnum() or c in "-_")
     safe_agent = "".join(c for c in str(agent_id) if c.isalnum() or c in "-_")
-    return paths.receipts_dir(project) / safe_session / f"{safe_agent}.json"
+    return f"{safe_session}/{safe_agent}.json"
+
+
+def _path(project: str, session_id: str, agent_id: str) -> pathlib.Path:
+    return paths.receipts_dir(project) / _name(session_id, agent_id)
 
 
 # Fields a valid receipt must carry, beyond the identity keys checked by name below.
@@ -97,8 +104,11 @@ def verify(payload: dict, project: str, contract_version: str,
         return (False, f"the current contract cannot be composed ({error}); no "
                        f"receipt can be valid while that is true")
 
-    target = _path(project, session_id, agent_id or "")
-    if not target.is_file():
+    # The newest one counts, because it records the latest delivery.
+    name = _name(session_id, agent_id or "")
+    target = max((paths.plugin_data() / "receipts").glob(f"*/{name}"), default=None,
+                 key=lambda path: path.stat().st_mtime)
+    if target is None:
         return (False, f"no contract receipt for agent {agent_id} in session "
                        f"{session_id}; the contract was not delivered")
     try:
@@ -106,10 +116,6 @@ def verify(payload: dict, project: str, contract_version: str,
     except Exception as exc:
         return (False, f"the contract receipt is unreadable ({exc})")
 
-    expected_repo = paths.repo_identity(project)
-    if data.get("repo") != expected_repo:
-        return (False, f"the receipt was issued for a different repository "
-                       f"({data.get('repo')}, expected {expected_repo})")
     if data.get("session_id") != session_id:
         return (False, "the receipt was issued in a different session")
     if data.get("agent_id") != agent_id:

@@ -52,11 +52,14 @@ def decide_bash(command: str, cwd: str, project: str,
         return ("deny", f"policy configuration error: {pol.reason}. {INVALID_HINT}",
                 POLICY)
 
-    segments = rules.split_segments(command)
+    segments = [(line, UNIVERSAL) for line in rules.segments_of(command)]
 
     if pol.active:
+        # A program in a here-document is held to the rules for `-c` only here, so its
+        # refusal is this layer's. Without policy it runs.
+        segments += [(line, POLICY) for line in rules.programs_on_input(command)]
         extra = policy_mod.protected_paths(pol)
-        for segment in segments:
+        for segment in rules.with_implied_paths(command):
             hit = rules.protected_hit(segment, project, extra)
             if hit:
                 entry, why = hit
@@ -69,17 +72,14 @@ def decide_bash(command: str, cwd: str, project: str,
         d, r, _ = decide_bash(inner, cwd, project, depth + 1)
         return (d, f"inside `-c`: {r}")
 
-    # One pass over segments, universal rules first. A segment classified here does
-    # not reach the bounding check below, which is what keeps an inline program from
-    # being read as an unbounded mutation.
+    # One pass over segments, universal rules first.
     notes: list[str] = []
     fell_through = False
-    for segment in segments:
-        layer = UNIVERSAL
+    for segment, layer in segments:
         verdict = rules.inline_verdict(segment, recurse)
         if verdict is None and pol.active:
             layer = POLICY
-            verdict = policy_mod.classify_segment(segment, cwd, project, pol, recurse)
+            verdict = policy_mod.classify_segment(segment, cwd, project, pol)
         if verdict is None:
             fell_through = True
             continue
@@ -87,12 +87,12 @@ def decide_bash(command: str, cwd: str, project: str,
         if decision != "allow":
             return ("deny", why, layer)
         notes.append(why)
-    if notes and not fell_through:
-        return ("allow", "; ".join(notes), POLICY if pol.active else UNIVERSAL)
 
     reason = rules.unbounded_deny(command)
     if reason:
         return ("deny", reason, UNIVERSAL)
+    if notes and not fell_through:
+        return ("allow", "; ".join(notes), POLICY if pol.active else UNIVERSAL)
 
     if rules.is_read_only(command):
         return ("allow", "read-only command", DEFAULT)

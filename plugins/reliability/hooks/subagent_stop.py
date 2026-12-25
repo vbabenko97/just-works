@@ -19,7 +19,8 @@ approve or block.
 `last_assistant_message` is read directly from the payload only — no
 transcript_path fallback. If it's missing, not a string, or doesn't match
 exactly, that is non-compliance, and non-compliance blocks. Uncertainty must not
-resolve to approval.
+resolve to approval. An empty `agent_type` is not uncertain: it marks Claude Code's own
+helpers, which never get a contract, so their stop is approved.
 
 Deliberately no blanket `except Exception: sys.exit(0)`. An uncaught exception
 must exit non-zero, because the outer launcher (run_stop_gate.sh) converts any
@@ -69,6 +70,13 @@ def main() -> int:
     # checkable against a real payload once this ships.
     observe.record("SubagentStop:payload", payload, project,
                    payload_keys=sorted(payload.keys()))
+
+    # Claude Code's own helpers, such as the prompt suggestion, stop with an empty type.
+    # They get no SubagentStart event and use no tools, so no contract applies to them.
+    if payload.get("agent_type") == "":
+        observe.record("SubagentStop", payload, project, decision="approve",
+                       detail="internal agent without a type")
+        return 0
 
     pol = policy_mod.load(project)
     composed = paths.compose_contract(project, pol)

@@ -6,10 +6,9 @@ copy of the rules they ever see. SubagentStart cannot refuse to create the subag
 so delivery alone guarantees nothing — the receipt written here is what
 guard_common.py requires before the subagent may use any tool.
 
-Whether a receipt is *required* is policy: a repository with no manifest gets the
-contract text and no enforcement, and one that sets require_subagent_receipts gets
-both. The receipt is written either way, so switching the flag on does not strand
-agents that started before it.
+The receipt is required in every repository, with or without a policy manifest. Claude
+Code never calls this hook for its built-in web-fetch agent, so guard_common.py lets
+that agent fetch without one.
 """
 from __future__ import annotations
 

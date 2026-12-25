@@ -318,7 +318,7 @@ rev=$(basename ~/.claude/plugins/cache/just-works/reliability/*/ | tail -1)
 for t in test_policy_states test_monotonic test_optional_policy test_distribution \
          test_auth test_gate test_receipts test_bash_corpus test_manifest_source \
          test_manifest_cache_parity test_contract_composition test_stop_gate \
-         test_universal_receipt_gate test_agent_definitions; do
+         test_universal_receipt_gate test_agent_definitions test_shell; do
   python3 ~/.claude/plugins/cache/just-works/reliability/$rev/tests/$t.py || echo "FAILED: $t"
 done
 ```

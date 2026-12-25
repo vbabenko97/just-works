@@ -32,13 +32,13 @@ import hashlib
 import json
 import os
 import pathlib
-import re
 import stat
 
 from rules import (
-    ENV_VALUE_FLAGS, SHELLS, flag_cluster, head_and_args, looks_like_script,
-    tokens,
+    INTERPRETERS, SCRIPT_VALUE_OPTIONS, SHELLS, git_call, head_and_args, interpreter,
+    looks_like_script, own_options, tokens,
 )
+from shell import split_redirects
 
 ABSENT, VALID, INVALID = "absent", "valid", "invalid"
 
@@ -67,6 +67,9 @@ RUNNER_RULES: dict[str, set[str] | None] = {
     "hatch": {"run"},
     "cargo": {"run"},
 }
+RUNNER_VALUE_OPTIONS = {"-C", "--prefix", "--filter", "--cwd", "--dir", "--directory",
+                        "--project", "--manifest-path"}
+NPM_VALUE_OPTIONS = RUNNER_VALUE_OPTIONS | {"-w", "--workspace"}  # a flag in pnpm
 
 OPAQUE_GIT_SUBCOMMANDS = {"apply", "am"}
 INSTALLERS = {"pip", "pip3", "npm", "pnpm", "yarn", "brew", "gem", "cargo"}
@@ -74,14 +77,6 @@ INSTALL_SUBCOMMANDS = {"install", "i", "ci", "add", "reinstall"}
 PAYLOAD_FLAGS = {"-r", "--requirement", "-e", "--editable", "-c", "--constraint",
                  "-i", "--input", "--file"}
 LOCAL_ARCHIVES = (".whl", ".tar.gz", ".tgz", ".zip", ".patch", ".diff", ".gem")
-INTERPRETERS = {"python", "python2", "python3", "node", "nodejs", "ruby", "perl",
-                "php", "deno", "bun", "Rscript", "osascript", "tsx", "ts-node"}
-
-INLINE_SIDE_EFFECT = re.compile(
-    r"(open\s*\([^)]*['\"][wax]|write_text|writelines|write_bytes|makedirs|"
-    r"\bmkdir\b|copyfile|copytree|copy2|copymode|writeFileSync|appendFileSync|"
-    r"mkdirSync|renameSync|os\.system|subprocess|popen|pty\.spawn|"
-    r"\bexec\s*\(|\beval\s*\(|shutil\.|Path\([^)]*\)\.touch)")
 
 
 class Policy:
@@ -311,10 +306,10 @@ def protected_paths(pol: Policy) -> tuple[str, ...]:
     return tuple(dict.fromkeys(extra))
 
 
-def classify_segment(segment: str, cwd: str, project: str, pol: Policy,
-                     recurse) -> tuple[str, str] | None:
+def classify_segment(segment: str, cwd: str, project: str,
+                     pol: Policy) -> tuple[str, str] | None:
     """Policy-layer verdict for one segment, or None to fall through."""
-    toks = tokens(segment)
+    toks, _ = split_redirects(tokens(segment))
     if not toks:
         return None
     head, args = head_and_args(toks)
@@ -330,7 +325,8 @@ def classify_segment(segment: str, cwd: str, project: str, pol: Policy,
 
     if base in RUNNER_RULES:
         allowed_subs = RUNNER_RULES[base]
-        sub = next((a for a in args if not a.startswith("-")), None)
+        valued = NPM_VALUE_OPTIONS if base == "npm" else RUNNER_VALUE_OPTIONS
+        sub = next(iter(args[len(own_options(args, valued)):]), None)
         if allowed_subs is None or (sub in allowed_subs):
             return ("deny", f"package or build script indirection: "
                             f"`{base}{' ' + sub if sub else ''}` runs recipes this "
@@ -346,10 +342,9 @@ def classify_segment(segment: str, cwd: str, project: str, pol: Policy,
         return ("allow", f"{label} of a reviewed, hash-pinned payload")
 
     if base == "git":
-        sub = next((a for a in args if not a.startswith("-")), None)
+        sub, rest = git_call(args)
         if sub in OPAQUE_GIT_SUBCOMMANDS:
-            return reviewed_payloads(f"`git {sub}`",
-                                     payload_targets([a for a in args if a != sub]))
+            return reviewed_payloads(f"`git {sub}`", payload_targets(rest))
         return None
 
     if base == "patch":
@@ -363,28 +358,15 @@ def classify_segment(segment: str, cwd: str, project: str, pol: Policy,
                 return reviewed_payloads(f"`{base} {sub}` from a local path", local)
         return None
 
+    # `rules.inline_verdict` has already judged `-n`, `-c` and `-e`.
     if base in SHELLS:
-        if any(flag_cluster(t, "n") for t in args):
-            return ("allow", f"{base} -n parses without executing")
-        for i, t in enumerate(args):
-            if flag_cluster(t, "c"):
-                inner = args[i + 1] if i + 1 < len(args) else ""
-                if not inner:
-                    return ("deny", f"{base} -c with no readable program")
-                return recurse(inner)
         target = next((a for a in args if not a.startswith("-")), None)
         if target:
             return script_verdict(target, cwd, project, pol)
         return None
 
-    if base in INTERPRETERS:
-        for i, t in enumerate(args):
-            if t in ("-c", "-e"):
-                inner = " ".join(args[i + 1:])
-                if INLINE_SIDE_EFFECT.search(inner):
-                    return ("deny", f"inline {base} program with filesystem or "
-                                    "process side effects")
-                return ("allow", f"inline {base} program with no side effects detected")
+    if interpreter(base) in INTERPRETERS:
+        for i, t in enumerate(own_options(args, SCRIPT_VALUE_OPTIONS)):
             if t == "-m":
                 module = args[i + 1] if i + 1 < len(args) else ""
                 # `python3 -m pip install ./local` carries a payload the command

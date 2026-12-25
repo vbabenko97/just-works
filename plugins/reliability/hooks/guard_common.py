@@ -4,7 +4,8 @@
   1. Contract receipts. Any call carrying an `agent_id` must present the receipt
      written when the contract was delivered to that agent. Checked first, and for
      every tool including reads, because a subagent that never received the rules
-     should not be gathering context under them either.
+     should not be gathering context under them either. The built-in web-fetch agent
+     may fetch without one.
 
   2. Protected paths, for file-editing tools, where an owner authorization can apply.
 
@@ -67,7 +68,11 @@ def main() -> int:
     project = os.environ.get("CLAUDE_PROJECT_DIR") or cwd
     pol = policy_mod.load(project)
 
-    if receipts.is_subagent(payload):
+    if receipts.is_subagent(payload) and \
+            (payload.get("agent_type"), tool) != ("web-fetch", "WebFetch"):
+        # The built-in web-fetch agent is left out: Claude Code runs only managed
+        # SubagentStart hooks for it, so this plugin can never deliver its contract.
+        #
         # Universal as of the Tier-2 epistemic contract: the contract is delivered
         # to every subagent in every repository unconditionally (compose_contract
         # doesn't consult policy for the two bundled parts), so verifying it before

@@ -2,10 +2,10 @@
 """Contract delivery, enforced at tool time. Ported from test_subagent_receipts.py.
 
 SubagentStart cannot refuse to create a subagent, so the receipt written at delivery
-is the only enforceable proof. The key is (repository identity, session, agent, agent
-type, contract version) — five bindings, each removing one way to borrow a receipt.
+is the only enforceable proof. The key is (session, agent, agent type, contract
+digest) — four bindings, each removing one way to borrow a receipt.
 
-Changed from the project version: receipts live under ${CLAUDE_PLUGIN_DATA}, keyed by
+Changed from the project version: receipts live under ${CLAUDE_PLUGIN_DATA}, filed by
 canonical repository identity, not in `<repo>/.claude/receipts/`. A repository must
 not hold the proof that its own rules were delivered — an agent that can write there
 could otherwise manufacture it. One check asserts nothing is written into the
@@ -119,8 +119,8 @@ def main() -> int:
                                      CONTRACT, composed),
             "different contract version": (payload_for(), str(policed), "tier0-old",
                                            composed),
-            "different repository": (payload_for(), str(plain), CONTRACT,
-                                     composed_plain),
+            "repository with another contract": (payload_for(), str(plain), CONTRACT,
+                                                 composed_plain),
             "no session_id": ({"agent_id": AGENT, "agent_type": "Explore"},
                               str(policed), CONTRACT, composed),
             "composition currently unavailable": (payload_for(), str(policed),
@@ -129,6 +129,18 @@ def main() -> int:
         for label, (row, project, contract, comp) in failures.items():
             ok, why = receipts.verify(row, project, contract, comp)
             check(not ok, f"refused: {label}", why)
+
+        # Codex reports the directory of each command, so an agent may ask from a
+        # repository it did not start in, or from a directory that is gone.
+        other = build(root, "other", manifest=None)
+        moved = payload_for(agent="agent-moved")
+        receipts.issue(str(plain), moved, "", composed_plain)
+        for label, project in (("another repository", other),
+                               ("a deleted directory", root / "gone")):
+            ok, why = receipts.verify(moved, str(project), "", paths.compose_contract(
+                str(project), policy_mod.load(str(project))))
+            check(ok, f"the receipt still counts from {label} under the same contract",
+                  why)
 
         # Tampering with the stored record.
         target = data / "receipts" / paths.repo_identity(str(policed)) / SESSION / \
@@ -217,8 +229,7 @@ def main() -> int:
                                   str(policed), CONTRACT, composed)
         check(ok, "the receipt it issued verifies", why)
 
-        # A repository with no manifest still gets the contract, and its subagents
-        # are not blocked for a receipt nobody requires.
+        # A repository with no manifest gets the contract too.
         env["CLAUDE_PROJECT_DIR"] = str(plain)
         proc = subprocess.run([sys.executable, str(HOOKS / "contract.py")],
                               input=json.dumps(start), capture_output=True, text=True,

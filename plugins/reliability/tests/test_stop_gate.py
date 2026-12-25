@@ -147,6 +147,12 @@ def main() -> int:
               "missing agent_id, exact notice: approves — same uniform check, "
               "no special-cased identity handling", repr(proc.stdout))
 
+        # ---- Claude Code's own helpers stop with an empty type: approves --------
+        proc = run_subagent_stop({**noreceipt, "agent_type": ""}, env)
+        check(proc.returncode == 0 and proc.stdout.strip() == "",
+              "internal agent with an empty type: approves without a receipt",
+              repr(proc.stdout))
+
         # ---- transcript_path is NOT consulted: only the direct field counts ----
         transcript = root / "transcript.jsonl"
         transcript.write_text(
