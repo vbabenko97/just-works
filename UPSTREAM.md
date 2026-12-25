@@ -100,13 +100,23 @@ Also intentionally absent and staying absent, though upstream still maintains th
 Removed by the maintainer on 2026-11-22 and staying absent: `fable-5-1-prompting` and
 `gemini-3-8-flash-prompting` from both skill trees, and `glm-5-2-prompting`,
 `gpt-image-2-prompting` and `kimi-k-3-prompting` from `.claude/skills/`, the only tree that had
-them. An upstream change to one of them, such as to its Fable prompting skill, is not imported.
-`prompt-writer` routes only to `opus-5-6-prompting`, `gpt-6-prompting` and `grok-4-7-prompting`. The
+them. An upstream change to one of them, such as to its Fable prompting skill, is not imported. The
 removed skills remain in git history before the removal commit.
 
 Removed by the maintainer on 2026-12-24 from both skill trees: this fork's own `opus-5-5-prompting`,
 replaced by upstream's `opus-5-6-prompting`, and `predictive-ux-evaluation`, whose method text and
 reference files continue unchanged in `design`.
+
+Removed by the maintainer on 2026-12-25: `gpt-6-prompting`, `grok-4-7-prompting` and `caveman` from
+both skill trees, and `clean-code-reviewer`, `powerpoint-designer`, `safe-prompt-rewriter`,
+`skill-creator` and `mcp-builder` from `.claude/skills/`, the only tree that had them.
+`gpt-6-prompting` was written for GPT-6 and predates GPT-6.2 and GPT-6.3 Astra, and the maintainer no
+longer uses Grok. In the Claude Code sessions saved from November and December 2026,
+`clean-code-reviewer` was loaded three times and the other seven were not loaded. `caveman` overlaps
+the `compressed` output style. `skill-creator` and `mcp-builder` were April 2026 copies from
+`anthropics/skills`, which maintains both. `prompt-writer` routes only to `opus-5-6-prompting`.
+Whether an upstream prompting skill for a newer GPT model is imported later is a separate decision.
+The removed skills remain in git history before the removal commit.
 
 ### `design` and `hallmark` — separate skills with a stated boundary
 
@@ -538,7 +548,8 @@ last changed upstream in `00756142ab04`) into `.claude/skills/` without a row in
 upstream directory holds only `SKILL.md`, and the GitHub API reports `license: null` for the
 repository, so redistribution under this repository's Apache-2.0 license is not established. The skill
 was removed. `ml-system-design` now sends generic documents to `human-writing`. `mcp-builder` and
-`skill-creator`, copied in the same commit, carry their own `LICENSE.txt` and stay. Copies placed by an
+`skill-creator`, copied in the same commit, carried their own `LICENSE.txt` and stayed until the
+maintainer removed them on 2026-12-25. Copies placed by an
 earlier `install.sh` run stay in place: the installer reports them as stale and deletes them only with
 `--prune`. The copy remains in git history from `db352be`.
 

@@ -19,23 +19,21 @@ Two parallel provider directories plus distribution scaffolding:
 - `flutter-code-writer` (Dart/Flutter)
 
 Two more writers take the same kind of delegated workstream for their file types:
-- `prompt-writer` (Opus, GPT, Grok)
+- `prompt-writer` (Claude Opus)
 - `diagrammer` (PlantUML, C4-PlantUML)
 
 The rest are task agents — `reviewer`, `test-runner`, `docs-agent`, `refactor-agent`, `cv-claim-verifier` (read-only factual review of application material) — and a personal-finance set (`personal-cfo-agent`, `risk-officer-agent`, `investment-committee-agent`, `career-capital-agent`).
 
-**Skills** (`.claude/skills/`, `.codex/skills/`) — 92 skills in `.claude/skills/` and 71 in `.codex/skills/`, counted by `SKILL.md`; all 71 Codex skills are identical copies of their `.claude/` counterparts, except that the Codex copy of `staged-docs` adds `agents/openai.yaml`, and the other 21 are Claude-only. Claude also has two workspace directories without `SKILL.md`. Skills cover:
+**Skills** (`.claude/skills/`, `.codex/skills/`) — 84 skills in `.claude/skills/` and 68 in `.codex/skills/`, counted by `SKILL.md`; all 68 Codex skills are identical copies of their `.claude/` counterparts, except that the Codex copy of `staged-docs` adds `agents/openai.yaml`, and the other 16 are Claude-only. Claude also has two workspace directories without `SKILL.md`. Skills cover:
 - coding standards per language
 - architecture patterns (DDD, feature-driven)
 - cross-dialect SQL (`sql-assistant`)
-- model-specific prompting (`opus-5-6-prompting`, `gpt-6-prompting`, `grok-4-7-prompting`, `claude-science-prompting`) and prompt rewriting (`safe-prompt-rewriter`)
+- model-specific prompting (`opus-5-6-prompting`, `claude-science-prompting`)
 - ML and document work (`ml-system-design`, `ml-system-design-review`, `ai-stage-gate`, `lossless-doc-compress`, `human-writing`, `staged-docs`; `staged-docs` is manual-only)
 - ML experiment discipline (`ml-problem-and-data-audit`, `ml-experiment-protocol`, `ml-provenance-and-handoff`, `scikit-learn`)
 - web interface design and predictive usability evaluation (`design`)
 - data analysis (`ai-analyst-pipeline`)
-- code and repository quality (`clean-code-reviewer`, `repo-professionalizer`)
-- skill and MCP server authoring (`skill-creator`, `mcp-builder`)
-- presentations (`powerpoint-designer`)
+- repository cleanup (`repo-professionalizer`)
 - Blender 5.2 3D work (the `scenario-blender-expert` router and 12 `scenario-blender-*` specialists)
 - the `/goal` orchestrator (`goal`, manual-only)
 - grant writing (`msca-pf-european-2026`, `msca-pf-2026-reviewer`, `msca-text-humanizer`)
@@ -45,7 +43,7 @@ The rest are task agents — `reviewer`, `test-runner`, `docs-agent`, `refactor-
 - genealogy (`ex-ussr-kinship-research`)
 - demo-video production (`saas-product-demo-production`, `screen-demo-production`, `storyboard-previsualization`, `editing-montage`, `captions-media-accessibility`, `generated-media-qa`, `media-provenance-rights`, `media-qc-delivery`, `short-form-video`, `caption-animation`, `app-demo-agent`, `voice-generation`, `music-generation`, `media-utils`, `demo-video`; `app-demo-agent`, `voice-generation`, `music-generation` and `demo-video` are manual-only)
 - domain skills (`ticket-writing`, `sprint-estimation`, `plantuml-diagramming`, `c4-architecture`, `rest-api`)
-- behavioral modes (`caveman`, `minimal-coding`, `i-have-adhd`)
+- behavioral modes (`minimal-coding`, `i-have-adhd`)
 
 **Rules** (`.claude/rules/`) — seven path-scoped rules, one per file-type skill: `python-coding`, `typescript-coding`, `react-coding`, `csharp-coding`, `swift-coding`, `dart-coding` and `sql-assistant`. Claude Code adds a rule's text to a session when the session first reads or writes a file that matches the rule's `paths`, and each rule tells the session to load its skill. The rules exist because a skill's description is listed once, at session start. In the maintainer's saved sessions from November and December 2026 that edited Python in four projects, the skill was loaded in 14 of 131: in 3 of the 4 sessions whose first Python edit came within the first 100 transcript lines, and in 11 of the 127 where it came later. Codex has no path-scoped rules.
 
@@ -90,4 +88,4 @@ For a code edit, the main session loads the matching coding skill and edits the 
 - `.claude/agents/*.md`, `.codex/agents/*.toml` — agents
 
 ---
-*Generated: 2026-07-07 | Commit: ef80bb5 · Corrected by hand 2026-09-26: agent and skill counts, mirroring, `src/evals/` removed (never committed) · 2026-09-27: career skills consolidated, counts updated · 2026-10-08: documentation workflows updated · 2026-10-13: ML experiment skills added, counts updated · 2026-10-13: `sql-assistant` added, counts updated · 2026-10-25: `ex-ussr-kinship-research` added, counts updated · 2026-11-04: demo-video production skills added, counts updated · 2026-11-07: `c4-architecture` added, counts updated · 2026-11-07: skill list completed after an audit · 2026-11-07: `doc-coauthoring` removed (no license), counts updated · 2026-11-17: language writers changed from file-type-triggered to delegated workstreams; skill list set as a list; Data Flow, skill composition and deny-list corrected · 2026-12-11: `prompt-writer` and `diagrammer` changed to delegated workstreams; `reviewer` and `test-runner` descriptions narrowed*
+*Generated: 2026-07-07 | Commit: ef80bb5 · Corrected by hand 2026-09-26: agent and skill counts, mirroring, `src/evals/` removed (never committed) · 2026-09-27: career skills consolidated, counts updated · 2026-10-08: documentation workflows updated · 2026-10-13: ML experiment skills added, counts updated · 2026-10-13: `sql-assistant` added, counts updated · 2026-10-25: `ex-ussr-kinship-research` added, counts updated · 2026-11-04: demo-video production skills added, counts updated · 2026-11-07: `c4-architecture` added, counts updated · 2026-11-07: skill list completed after an audit · 2026-11-07: `doc-coauthoring` removed (no license), counts updated · 2026-11-17: language writers changed from file-type-triggered to delegated workstreams; skill list set as a list; Data Flow, skill composition and deny-list corrected · 2026-12-11: `prompt-writer` and `diagrammer` changed to delegated workstreams; `reviewer` and `test-runner` descriptions narrowed · 2026-12-25: path-scoped rules added; `clean-code-reviewer`, `caveman`, `powerpoint-designer`, `safe-prompt-rewriter`, `skill-creator`, `mcp-builder`, `gpt-6-prompting` and `grok-4-7-prompting` removed, counts updated*

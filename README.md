@@ -40,7 +40,7 @@ Use the global installer for Codex setup. This repo's `.codex/config.toml` also 
 
 ## What's Inside
 
-**Concise responses** — `minimal-coding` guides least-code solutions; invoke `caveman` for compressed conversation output. This repo's `.claude/settings.json` selects the `compressed` output style, which trims filler, hedging, and emojis to reduce response tokens and context use, potentially lowering token-based costs. The global installer uses `settings.json.default`, which selects `default` (and keeps an existing config unless `--replace-config` is passed).
+**Concise responses** — `minimal-coding` guides least-code solutions. This repo's `.claude/settings.json` selects the `compressed` output style, which trims filler, hedging, and emojis to reduce response tokens and context use, potentially lowering token-based costs. The global installer uses `settings.json.default`, which selects `default` (and keeps an existing config unless `--replace-config` is passed).
 
 **Full Claude Code fluency** — uses the whole toolset by default: `AskUserQuestion` for structured choices, rich markdown, `TaskCreate` progress tracking, and parallel tool calls.
 
@@ -56,7 +56,7 @@ Use the global installer for Codex setup. This repo's `.codex/config.toml` also 
 |---|---|
 | Coding standards | Python, TypeScript, React, Tailwind, shadcn/ui, Swift, C#, Dart/Flutter |
 | REST APIs | `rest-api` URL conventions, methods, status codes, errors, pagination, versioning and authentication |
-| Code quality and repository cleanup | `clean-code-reviewer` review and refactoring for readability and maintainability<br>`repo-professionalizer` reorganizing a repository for review, handoff or open source |
+| Repository cleanup | `repo-professionalizer` reorganizing a repository for review, handoff or open source |
 | Architecture patterns | DDD, feature-driven |
 | Issue-tracker tickets | `ticket-writing` titles, sections per ticket type, acceptance criteria and bug reproduction fields for Jira, Linear, ClickUp, GitHub Issues and Asana<br>`sprint-estimation` story points, when asked for an estimate |
 | SQL | `sql-assistant` writes, reviews, optimizes, and converts SQL for PostgreSQL, MySQL, MariaDB, SQL Server, Oracle, SQLite, BigQuery, Snowflake, and DuckDB, with per-engine references and rules for when SQL may be executed |
@@ -67,9 +67,7 @@ Use the global installer for Codex setup. This repo's `.codex/config.toml` also 
 | ML experiment discipline | `ml-problem-and-data-audit` problem contract, data, split, and leakage audit with a readiness verdict<br>`ml-experiment-protocol` baselines, fair comparison, and protected final test<br>`ml-provenance-and-handoff` run records and reproducible result notes<br>`scikit-learn` implementation patterns that follow the accepted protocol |
 | Document work | `lossless-doc-compress` compression with preservation checks<br>`human-writing` for documents that readers outside the project can follow<br>`staged-docs` for building a document with its author piece by piece, invoke manually with `/staged-docs <topic>` |
 | Web interface design | `design` prototypes of one UI piece behind a picker, predictive usability evaluation, motion, typography and hierarchy, fixes for a generic look, and mobile feel |
-| Model-specific prompt engineering | `opus-5-6-prompting` Claude Opus 5.6, `gpt-6-prompting` GPT-6, `grok-4-7-prompting` Grok 4.7<br>`claude-science-prompting` research prompts for Claude Science<br>`safe-prompt-rewriter` clearer, policy-compliant rewrites of a prompt |
-| Presentations | `powerpoint-designer` finished `.pptx` decks, slide-by-slide design briefs and critiques |
-| Skill and MCP authoring | `skill-creator` creating, editing and evaluating skills<br>`mcp-builder` designing MCP servers that connect a model to external services |
+| Model-specific prompt engineering | `opus-5-6-prompting` Claude Opus 5.6<br>`claude-science-prompting` research prompts for Claude Science |
 | Blender 5.2 expert tools | `scenario-blender-expert` router + 12 specialists, from scenario-labs/skills |
 | Evidence-first family-history research in former-USSR and Russian Empire archives | `ex-ussr-kinship-research`, from DenisSergeevitch/ex-ussr-kinship-research |
 | Demo-video production | `saas-product-demo-production`, `screen-demo-production`, `storyboard-previsualization`, `editing-montage`, `captions-media-accessibility`, `generated-media-qa`, `media-provenance-rights`, `media-qc-delivery`, from calesthio/generative-media-skills<br>`short-form-video`, `caption-animation`, from iart-ai/tiktok-video-skills<br>`app-demo-agent` with `voice-generation`, `music-generation`, `media-utils`, from michaelboeding/skills<br>`demo-video`, from Hmache/demo<br>`app-demo-agent`, `voice-generation`, `music-generation` and `demo-video` invoke manually, because they call paid APIs or drive a live site |
