@@ -35,7 +35,7 @@ Name these first:
 
 - **Stage and gate.** Which stage the product is finishing and therefore which gate it is defending: 1 Ideation, 2 Concept Validation, 3 Prototype Development, 4 Beta Testing, 5 MLP Launch, 6 Scale & Optimize. If the user asks "are we ready for the next gate," the current stage is the one being defended. Details in `references/stage-gates.md`.
 - **Track.** Discovery (stages 1–3), Delivery (stages 4–6), or Fast Track (collapsed 4-stage path). If uncertain whether Fast Track applies, check `references/fast-track.md`.
-- **Investment already spent.** Early gates are cheap to reverse and should stay flexible; late gates carry large sunk investment, so a Kill needs serious cause. This changes how strict the decision is, not what the criteria are.
+- **Cost still to come.** Early gates commit little, so decisions stay flexible. Late gates rest on real usage data, so a Kill there should cite measured failure, not doubt. Money already spent is not a reason to continue: compare the cost still to come with the value expected from here. This changes how strict the decision is, not what the criteria are.
 
 Then name the **evidence mode** — which *artifacts* you have. It decides what you can conclude and what you must flag as unverified:
 

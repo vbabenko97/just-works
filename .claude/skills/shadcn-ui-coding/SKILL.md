@@ -100,13 +100,19 @@ Projects on the legacy `new-york` style may still use the `Form` wrapper (`FormF
 
 ## Data tables
 
-Keep `columns.tsx` (stable module-level definitions), a reusable `data-table.tsx` shell (pagination, sorting, filtering), and a page that fetches data and renders `<DataTable columns={columns} data={data} />`. Pair column features with table configuration:
+Keep `columns.tsx` (stable module-level definitions), a reusable `data-table.tsx` shell (pagination, sorting, filtering), and a page that fetches data and renders `<DataTable columns={columns} data={data} />`.
 
-| Column feature | Required table config |
-|---|---|
-| `enableSorting` | `getSortedRowModel()` in `useReactTable` |
-| `enableColumnFilter` | `getFilteredRowModel()` |
-| Row actions cell | Column with `id: "actions"` and no `accessorKey` |
+Check the major version of `@tanstack/react-table` in `package.json` and use that version's API. The shadcn guide uses v9: `useTable({ features, data, columns })`, with the features and row models declared once in `tableFeatures({...})`. A v8 project keeps `useReactTable` with `getCoreRowModel()`. Pair each capability with its configuration:
+
+| Capability | v9, inside `tableFeatures({...})` | v8, in `useReactTable` |
+|---|---|---|
+| Sorting | `rowSortingFeature`, `sortedRowModel: createSortedRowModel()`, `sortFns` | `getSortedRowModel()` |
+| Filtering | `columnFilteringFeature`, `filteredRowModel: createFilteredRowModel()`, `filterFns` | `getFilteredRowModel()` |
+| Pagination | `rowPaginationFeature`, `paginatedRowModel: createPaginatedRowModel()` | `getPaginationRowModel()` |
+| Row selection | `rowSelectionFeature` | `rowSelection` state with `onRowSelectionChange` |
+| Row actions cell | `columnHelper.display({ id: "actions", ... })` | Column with `id: "actions"` and no `accessorKey` |
+
+In v9, type the column helper with the features type: `createColumnHelper<DataTableFeatures, Payment>()`, where `DataTableFeatures` is `typeof features`.
 
 For a selection column, the header and cell Checkboxes use `onCheckedChange={(value) => row.toggleSelected(!!value)}` (and `table.toggleAllPageRowsSelected(!!value)` in the header).
 

@@ -12,18 +12,18 @@ title Styled Sequence Diagram
     sequenceDiagram {
         actor {
             BackgroundColor #E8F5E9
-            BorderColor #2E7D32
+            LineColor #2E7D32
         }
         participant {
             BackgroundColor #E3F2FD
-            BorderColor #1565C0
+            LineColor #1565C0
         }
         arrow {
             LineColor #333333
         }
         note {
             BackgroundColor #FFF9C4
-            BorderColor #F9A825
+            LineColor #F9A825
         }
     }
 </style>

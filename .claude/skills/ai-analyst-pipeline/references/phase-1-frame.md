@@ -65,7 +65,7 @@ For each hypothesis:
 Answer two questions in writing:
 
 - **What does "answered" look like?** (e.g., "We can attribute at least 80% of the metric change to specific drivers with a confidence grade")
-- **What does "done" look like?** (e.g., "Executive deck of 15-20 slides with top 3 recommendations, each with an owner")
+- **What does "done" look like?** (e.g., "Executive deck of 15-20 slides with top 3 recommendations, each with a success metric")
 
 This is what lets you stop when you're done instead of analyzing forever.
 

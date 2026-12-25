@@ -49,10 +49,10 @@ Gate 6 is different from Gates 1–5 and the deterministic procedure adapts:
 
 Decisions apply the **incremental-investment** principle: release the next stage's resources only, scaled to remaining risk. Never approve scale-stage spend at a concept gate.
 
-Sunk investment changes **strictness, not criteria**:
+The stage changes **strictness, not criteria**. Money already spent is never a reason to continue: compare the cost still to come with the value expected from here.
 
-- Early gates (1–3) — little is spent, so decisions stay flexible; Pivot/Merge/Recycle are cheap and expected. A borderline idea can proceed on a narrowed scope.
-- Late gates (4–6) — large investment is sunk, so a 🔴 Kill needs serious cause (metrics that will not hold, unacceptable risk, economics that never close). The bar for stopping is higher, but the criteria themselves do not relax — a product that fails a stage-critical criterion still cannot get a clean 🟢.
+- Early gates (1–3) — the next stage costs little, so decisions stay flexible; Pivot/Merge/Recycle are cheap and expected. A borderline idea can proceed on a narrowed scope.
+- Late gates (4–6) — the product has real usage data, so a 🔴 Kill should rest on measured cause (metrics that will not hold, unacceptable risk, economics that never close), not on doubt. The criteria themselves do not relax — a product that fails a stage-critical criterion still cannot get a clean 🟢.
 
 ## Writing a Conditional (🟡)
 

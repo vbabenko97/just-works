@@ -54,9 +54,11 @@ with the corresponding chart embedded inline.]
 
 ### Recommendations
 
-| # | Recommendation | Owner | Success metric | Confidence | Follow-up |
-|---|---|---|---|---|---|
-| 1 | ... | ... | ... | High | 2026-05-15 |
+| # | Recommendation | Success metric | Confidence | Follow-up |
+|---|---|---|---|---|
+| 1 | ... | ... | High | 2026-05-15 |
+
+Add an Owner column only when the source names owners.
 
 ## Appendix
 
@@ -181,7 +183,6 @@ For downstream consumption (another agent, a dashboard, an archiving system).
     {
       "id": "R1",
       "action": "...",
-      "owner": "...",
       "success_metric": "...",
       "confidence": "high",
       "follow_up_date": "2026-05-15",
@@ -201,6 +202,8 @@ For downstream consumption (another agent, a dashboard, an archiving system).
   }
 }
 ```
+
+A recommendation gets an `"owner"` field only when the source names one.
 
 **Tips:**
 - Keep charts as separate PNG files in `charts/` — referenced by relative path

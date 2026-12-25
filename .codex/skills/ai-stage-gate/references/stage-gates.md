@@ -110,7 +110,7 @@ Not every criterion carries equal weight. Each gate has a small set of **stage-c
 
 **Transition criteria:** AI-system stability and reliability confirmed in real operating conditions **[critical]**; qualitative and quantitative real-world data and user feedback gathered toward the MLP; a clear strategy exists to fix gaps and grow into the MLP; the product meets ethical norms and interacts safely with users **[critical]**; the updated growth model, backed by economics, shows durable long-term potential **[critical]**.
 
-**Decision character:** significant investment is now sunk, so Kill is reserved for serious problems. Focus on real usage metrics and technical performance in near-production conditions.
+**Decision character:** real usage data now exists, so a Kill should rest on a measured, serious problem. Money already spent is not a reason to continue. Focus on real usage metrics and technical performance in near-production conditions.
 
 ### Stage 5 — MLP Launch (Minimum Lovable Product) → Gate 5
 

@@ -83,17 +83,18 @@ The **number of beats is not fixed**. Don't force a 15-slide deck if the story f
 
 Likewise: the deliverable format (Phase 6) should follow the story, not the other way around. If the story is 5 beats, it's a short report, not a sprawling deck.
 
-### 4.5 — Recommendations with owners
+### 4.5 — Recommendations
 
 Each recommendation in the Resolution section must have:
 
 - **What** — specific action to take
-- **Who** — named role/team responsible (or a placeholder if the user will assign)
 - **Success metric** — how you'll know it worked
 - **Confidence** — High/Medium/Low from Phase 3
 - **Follow-up date** — when to revisit
 
-A recommendation without owners and metrics is a wish, not a plan.
+Add **Who** (a role or team) only when the data or the user names one. Do not invent an owner or ask for one.
+
+A recommendation without an action and a metric is a wish, not a plan.
 
 ## Gate (must clear before Phase 5)
 
@@ -101,7 +102,7 @@ A recommendation without owners and metrics is a wish, not a plan.
 - [ ] Storyboard has labeled CTR sections with beats
 - [ ] Each beat maps to at least one validated finding
 - [ ] Narrative coherence re-read has been done
-- [ ] Recommendations have owners, metrics, confidence grades, follow-up dates
+- [ ] Recommendations have metrics, confidence grades, follow-up dates, and an owner where the source names one
 
 ## Common pitfalls
 

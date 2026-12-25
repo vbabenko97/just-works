@@ -5,7 +5,7 @@ description: Apply when writing or editing C# (.cs) files. Behavioral correction
 
 # C# Coding
 
-Project conventions override these defaults. Read 2-3 nearby files first, and check the project's own target in the `.csproj`: `TargetFramework`, `LangVersion`, nullable setting, analyzer config. Use only language and library features that target supports (C# 13 needs .NET 9, C# 14 needs .NET 10).
+Project conventions override these defaults. Read 2-3 nearby files first, and check the project's own target in the `.csproj`: `TargetFramework`, `LangVersion`, nullable setting, analyzer config. Use only language and library features that target supports (C# 13 needs .NET 9, C# 14 needs .NET 10, C# 15 needs .NET 11).
 
 ## Never rules
 
@@ -51,6 +51,20 @@ public string Email
 }
 ```
 
+C# 15: for a fixed set of alternatives, declare a `union` of case types or a `closed` class hierarchy. The compiler then knows every case, so a `switch` expression that handles each one needs no discard arm, and one that misses a case gets a warning.
+
+```csharp
+public closed record class PaymentState;
+public record class Pending : PaymentState;
+public record class Failed(string Reason) : PaymentState;
+
+string Describe(PaymentState state) => state switch
+{
+    Pending => "pending",
+    Failed(var reason) => $"failed: {reason}",
+};
+```
+
 ## Nullability and construction
 
 Enable nullable reference types and trust the compiler's flow analysis; do not add null checks the type system already guarantees. Use `ArgumentNullException.ThrowIfNull` for required public arguments.
@@ -65,6 +79,7 @@ For DI services, use primary constructors: the default container injects through
 | Configuration | record or POCO bound through `IOptions<T>` |
 | Domain entities with identity | `class` |
 | Simple value objects | `readonly record struct` |
+| Fixed set of alternatives (C# 15) | `union` or a `closed` record hierarchy |
 
 Configure the JSON serializer to emit enum names as strings at serialization boundaries; do not scatter `ToString()` / `Enum.Parse()` through business logic.
 

@@ -10,7 +10,7 @@ Before judging readiness, name:
 - Track: Discovery (1–3), Delivery (4–6), or Fast Track (collapsed 4-stage path; use FT-Gate numbering per `fast-track.md`).
 - Product and decision owners: who defends the gate, who decides, who is the accountable product owner.
 - AI risk profile: what the model does, worst-case failure, blast radius, regulated or sensitive data, autonomy. If it uses an LLM/RAG/foundation model/agent/tools, load `modern-ai-overlay.md`.
-- Investment spent so far: early gates are cheap to reverse; late gates carry sunk cost that raises the bar for a Kill (not the criteria).
+- Cost still to come: early gates are cheap to reverse; at late gates a Kill should rest on measured failure. Money already spent does not raise the bar for a Kill, and the criteria do not change.
 
 **Missing-artifact gate.** If the artifact needed to judge this gate is absent (repo/telemetry only, or a deck missing its metrics/data/alignment section), ask where it lives before grading — unless running unattended, in which case proceed and put the missing-artifact caveat at the top. Do not synthesize a gate narrative from a scrape; label every inferred stage and criterion. An Unknown on a stage-critical criterion blocks a 🟢.
 
