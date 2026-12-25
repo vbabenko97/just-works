@@ -77,8 +77,20 @@ UNIVERSAL = [
     ("gcloud compute ssh vm --command 'mv /srv/*.db /tmp'", "deny", "deny"),
     ("gh codespace ssh -- rm -rf /x", "deny", "deny"),
     ("trap 'rm -f \"$F\"' EXIT", "deny", "deny"),
-    ("python3 -c \"open('a', 'wt')\"", "deny", "deny"),
     ("python3 -c \"$(cat <<'EOF'\nimport os\nos.remove('a')\nEOF\n)\"", "deny", "deny"),
+    # an inline program that writes files stays refused when it does anything more
+    ("python3 -c \"open('.claude/settings.json', 'w')\"", "deny", "deny"),
+    ("python3 -c \"import subprocess; open('a', 'w'); subprocess.run(['ls'])\"",
+     "deny", "deny"),
+    ("python3 -c \"import os; open('a', 'w'); os.remove('b')\"", "deny", "deny"),
+    ("node -e \"require('fs').writeFileSync('a', 'y')\"", "deny", "deny"),
+    # one recursive removal is allowed: folders named in full under /tmp
+    ("rm -rf /tmp/jw-fix", "allow", "allow"),
+    ("rm -rf /private/tmp/jw-fix", "allow", "allow"),
+    ("rm -rf /tmp", "deny", "deny"),
+    ("rm -rf /tmp/jw-fix ~/x", "deny", "deny"),
+    ("rm -rf \"/tmp/$NAME\"", "deny", "deny"),
+    ("echo \"$(rm -rf /tmp/jw-fix)\"", "deny", "deny"),
     ("> .claude/settings.json", "deny", "deny"),
     ("/opt/homebrew/bin/claude plugin disable reliability", "deny", "deny"),
     ("cp x $HOME/.claude/plugins/x.py", "deny", "deny"),
@@ -155,6 +167,12 @@ POLICY = [
     # a program in a here-document is held to the rules for `-c`
     ("python3 - <<'EOF'\nopen('a', 'w')\nEOF", "allow", "deny"),
     ("python3 - <<'EOF' > scripts/verify/x.py\nprint(1)\nEOF", "allow", "deny"),
+    # so is an inline Python program whose only side effect is writing files
+    ("python3 -c \"open('a', 'wt')\"", "allow", "deny"),
+    ("python3 -c \"from pathlib import Path; Path('out').mkdir(); "
+     "Path('out/a.txt').write_text('x')\"", "allow", "deny"),
+    ("python3 -c \"import json; json.dump({'a': 1}, open('out.json', 'w'))\"",
+     "allow", "deny"),
 ]
 
 
@@ -189,6 +207,20 @@ def main() -> int:
             check(layer == engine.UNIVERSAL,
                   f"attributed to the universal layer under policy: {command}",
                   layer)
+
+        # A link under /tmp is not a way to a tree elsewhere.
+        holder = pathlib.Path(tempfile.mkdtemp(prefix="jw-link-", dir="/tmp"))
+        try:
+            (holder / "out").symlink_to(pathlib.Path.home())
+            (holder / "kept").mkdir()
+            for target, want in (("out", "deny"), ("out/sub", "deny"), ("kept", "allow")):
+                got, why, _ = engine.decide_bash(f"rm -rf {holder}/{target}",
+                                                 str(plain), str(plain))
+                check(got == want, f"rm -rf of {target} in a folder under /tmp -> {want}",
+                      f"{got}: {why}")
+        finally:
+            (holder / "out").unlink(missing_ok=True)
+            shutil.rmtree(holder, ignore_errors=True)
     finally:
         shutil.rmtree(root, ignore_errors=True)
 

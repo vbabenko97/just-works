@@ -30,6 +30,11 @@ MUST_ALLOW cases copied case by case, including the three historical false posit
 the loop variable named `ln`, the word `patch` appearing as search data, and the
 unexpanded `$CLAUDE_PROJECT_DIR` in a script path that must *stay* refused.
 
+One ported case has changed sides since: `rm -rf /tmp/jw-fix` moved from MUST_DENY to
+MUST_ALLOW when recursive removal of a folder named in full under `/tmp` became allowed.
+The ported must-deny cases that used `rm -rf /tmp/x` as their dangerous command use
+`rm -rf build` instead, so they still test what they were written for.
+
 **Text that is not a command (observed 2026-09-26 to 2026-12-24, the same class as
 `patch`).** A pattern matched against the raw command text finds commands where there are
 none: `install` in the path `tests/install/*.py`, `|sh -c` in a `grep` pattern,
@@ -54,6 +59,21 @@ that the same command line writes and runs. `rules.py` judges what is listed:
   pathspec such as `'*.log'` itself, so quoting does not excuse a glob there.
 - The protected paths are also compared with the paths a command names indirectly, after
   `cd ~/.claude`, or as in `cp a/settings.json ~/.claude/` (`with_implied_paths`).
+- `removes_temp_trees` exempts one recursive removal from `DESTRUCTIVE`: `rm -r` whose
+  every target is a path below `/tmp` spelled out on the command line. A target with a
+  glob, `..`, `~` or a variable that the line does not set to a literal fails the check,
+  and so does one that leaves `/tmp` once symbolic links are resolved
+  (`named_temp_path`). The exemption holds only for a local command at the top level of
+  the line: in a loop, a substitution, a subshell, a program for another shell or behind
+  `ssh` the removal is refused as before. `/tmp` itself is not a target the exemption
+  covers.
+- `inline_verdict` returns `WRITES` for a `python -c` program whose only matches in
+  `INLINE_SIDE_EFFECT` are file writes (`INLINE_WRITE`: `open` in a write mode,
+  `write_text`, `write_bytes`, `writelines`, `mkdir`, `makedirs`) and which names no
+  protected configuration. `engine.decide_bash` allows it in a repository without a
+  policy and refuses it under a policy, attributed to the policy layer. Deleting,
+  moving, copying, starting a process and network calls keep the universal denial, and
+  so does every `node -e` program with a side effect.
 
 `shell.steps` raises `Unclear` for syntax it does not follow, such as `case`, an array or
 a zsh glob qualifier (`*(e:'...':)` runs code). The patterns then match the raw text, and

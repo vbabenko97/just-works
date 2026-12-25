@@ -13,7 +13,12 @@ rules they get.
 These are not negotiable by repository policy, and no maintenance authorization
 relaxes them for Bash:
 
-- recursive or glob deletion: `rm -rf`, `rm *`, `find -delete`, `xargs rm`
+- recursive or glob deletion: `rm -rf`, `rm *`, `find -delete`, `xargs rm`. One
+  recursive removal is allowed: `rm -r` of folders below `/tmp` that the command line
+  names in full, such as `rm -rf /tmp/build-123`. Every target must be such a folder,
+  with no glob, no `..` and no variable unless the same command line sets it to such a
+  path, and the command must not stand in a loop, a substitution, a subshell or a
+  program for another shell or another machine
 - history and working-tree destruction: `git push --force`, `git reset --hard`,
   `git clean -fdx`, `git checkout .`
 - unbounded SQL: `DROP`, `TRUNCATE`, `DELETE`/`UPDATE` with no `WHERE`
@@ -38,6 +43,9 @@ With a valid `.claude/reliability-policy.json`:
 - local script execution must be pinned by sha256 in the declared allowlist
 - build and package runners are refused: `make`, `npm run`, `gradle`, `cargo run`
 - opaque payloads must be pinned: `git apply`, `git am`, `patch`, local installs
+- an inline Python program that writes files is refused, such as
+  `python3 -c "open('out.json', 'w').write(text)"`. Without a policy it is allowed when
+  writing files is all it does besides reading
 - additional protected paths
 
 Policy only ever adds. There is no key that permits something the universal rules

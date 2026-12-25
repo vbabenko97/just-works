@@ -189,6 +189,10 @@ a full interpreter. This is a deliberate boundary, not an oversight: the alterna
 refusing every inline program, which would deny ordinary reads. It is recorded here
 because the boundary is wider than the pattern list suggests.
 
+One class of match is not refused everywhere. A Python program whose only matches are
+file writes (`INLINE_WRITE` in `rules.py`) is allowed in a repository without a policy
+and refused under a policy, where an unreviewed program may not have side effects.
+
 Concrete examples, both classified `allow`:
 
 ```

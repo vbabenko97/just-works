@@ -664,8 +664,8 @@ def destructive_operation(command: str) -> str | None:
                 words = list(map(step.plain, step.line))
                 texts += [" ".join(words), *words]
             # `inline_verdict` judges a Python program by the calls it makes.
-            hidden = takes_data(step) or interpreter(step.head) == "python" \
-                and has_program(step, PYTHON_PROGRAM)
+            hidden = takes_data(step) or removes_temp_trees(step) \
+                or interpreter(step.head) == "python" and has_program(step, PYTHON_PROGRAM)
             shown.append(("| " if step.piped else "; ")
                          + step.text(step.words[:1] if hidden else step.line))
         line = " ".join([f"; {program}" for program in programs] + shown)
@@ -700,6 +700,34 @@ def git_call(args: list[str]) -> tuple[str, list[str]]:
     return (rest[0], rest[1:]) if rest else ("", [])
 
 
+TEMP_ROOT = "/tmp"
+
+
+def named_temp_path(step: shell.Step, word: str) -> bool:
+    """Whether the word is a path below /tmp that the command line spells out: no unknown
+    variable, glob or `..`, and still below /tmp once symbolic links are resolved."""
+    path = step.plain(word)
+    if step.unknown(word) or re.search(r"[$`*?\[\]{}~]", path) or ".." in path.split("/"):
+        return False
+    real_root = os.path.realpath(TEMP_ROOT)
+    spelled = os.path.normpath(path)
+    return spelled.startswith((TEMP_ROOT + "/", real_root + "/")) \
+        and os.path.realpath(spelled).startswith(real_root + "/")
+
+
+def removes_temp_trees(step: shell.Step) -> bool:
+    """Whether the command is `rm` of paths that are all named in full below /tmp. It is
+    the one recursive removal that is allowed, and only where the command stands on its
+    own: not in a loop, a substitution, a subshell or a program for another shell, and
+    not on another machine."""
+    if step.head != "rm" or step.repeated or step.inside or not step.local:
+        return False
+    words = step.words[1:]
+    end = words.index("--") if "--" in words else len(words)
+    targets = [word for word in words[:end] if not word.startswith("-")] + words[end + 1:]
+    return bool(targets) and all(named_temp_path(step, word) for word in targets)
+
+
 def destructive_step(step: shell.Step) -> str | None:
     """Forms the text patterns in DESTRUCTIVE do not see: `rm --recursive`, `-delete`
     after a quoted `|`, `git -C dir reset --hard`, another spelling of a force push or of
@@ -708,7 +736,8 @@ def destructive_step(step: shell.Step) -> str | None:
     args = list(map(step.plain, step.words[1:]))
     if step.head in ("sudo", "doas", "su"):
         return "privilege escalation"
-    if step.head == "rm" and any(re.match(r"--recursive|-[a-zA-Z]*[rR]", a) for a in args):
+    if step.head == "rm" and not removes_temp_trees(step) \
+            and any(re.match(r"--recursive|-[a-zA-Z]*[rR]", a) for a in args):
         return "recursive rm"
     if step.head in ("find", "gfind") and "-delete" in args:
         return "find -delete"
@@ -799,17 +828,33 @@ INLINE_SIDE_EFFECT = re.compile(
     r"\bexec\s*\(|\beval\s*\(|\.exec_(run|command)\(|\brunpy\.|shutil\.|rmtree|"
     r"Path\([^)]*\)\.(touch|rename|replace)|\.rename\(\w+\.with_|\bunlink|\.rmdir\(|"
     r"fs\.rm|rmSync|File\.(write|delete|rename)|FileUtils)")
+# The part of INLINE_SIDE_EFFECT that only creates or overwrites files and directories.
+INLINE_WRITE = re.compile(
+    rf"(\bopen\s*\({ARGUMENT}*?,{WRITE_MODE}|\.open\s*\({WRITE_MODE}|"
+    r"write_text|writelines|write_bytes|makedirs|\bmkdir\b)")
+# The verdict for an inline Python program whose only side effect is writing files. The
+# engine refuses it under a repository policy and allows it elsewhere: without a policy a
+# local script may write the same files, as may the same program in a here-document.
+WRITES = "writes"
 
 # Installer modules whose local-path arguments are policy, not universal, so `-m` is
 # not blanket-allowed for them.
 INSTALLER_MODULES = {"pip"}
 
 
+def writes_files_only(program: str) -> bool:
+    """Whether the side effects of an inline program are file writes alone, and none of
+    them names protected configuration."""
+    return not INLINE_SIDE_EFFECT.search(INLINE_WRITE.sub(" ", program)) \
+        and mentions_universal(program) is None
+
+
 def inline_verdict(segment: str, recurse):
     """Universal verdict for an inline program, or None to fall through.
 
     This lives in the universal layer because it needs no repository data: whether
-    `python3 -c "..."` touches the filesystem is a property of the text.
+    `python3 -c "..."` touches the filesystem is a property of the text. The verdict
+    WRITES leaves the decision to the engine, which knows whether a policy is active.
     """
     toks = tokens(segment)
     if not toks:
@@ -836,6 +881,8 @@ def inline_verdict(segment: str, recurse):
             if t == "-e" or PYTHON_PROGRAM.fullmatch(t):
                 inner = " ".join(args[i + 1:])
                 if INLINE_SIDE_EFFECT.search(inner):
+                    if interpreter(base) == "python" and writes_files_only(inner):
+                        return (WRITES, f"inline {base} program that writes files")
                     return ("deny", f"inline {base} program with filesystem or "
                                     "process side effects")
                 return ("allow", f"inline {base} program with no side effects "

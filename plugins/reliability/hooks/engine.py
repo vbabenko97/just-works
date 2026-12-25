@@ -84,6 +84,11 @@ def decide_bash(command: str, cwd: str, project: str,
             fell_through = True
             continue
         decision, why = verdict
+        if decision == rules.WRITES:
+            if pol.active:
+                return ("deny", f"{why}; under this repository's policy an unreviewed "
+                                "program may not have side effects", POLICY)
+            decision = "allow"
         if decision != "allow":
             return ("deny", why, layer)
         notes.append(why)

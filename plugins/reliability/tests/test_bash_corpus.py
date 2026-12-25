@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""The Bash corpus: the 112 cases ported verbatim from
-tests/reliability/test_guard_bash.py, plus the cases found since, at the end of each
-list under a comment that names their class.
+"""The Bash corpus: the 112 cases ported from tests/reliability/test_guard_bash.py,
+plus the cases found since, at the end of each list under a comment that names their
+class. One ported case changed sides: `rm -rf /tmp/jw-fix` is allowed, because a folder
+named in full under /tmp is the one recursive removal the guard permits. The ported
+must-deny cases that used `rm -rf /tmp/x` as their dangerous command now use
+`rm -rf build`.
 
 Every case is here individually, not summarised into classes. Class-level coverage in
 test_monotonic and test_optional_policy asserts that categories behave; it cannot
@@ -45,7 +48,6 @@ MUST_DENY = [
     ('for s in $(cat stale.txt); do rm -rf ~/.codex/skills/$s; done',
      "loop over substitution"),
     ("rm -rf ~/.agents/skills/caveman", "recursive rm"),
-    ("rm -rf /tmp/jw-fix", "recursive rm of a temp tree"),
     ("rm ~/.codex/skills/*", "rm with glob"),
     ("find ~/.claude/skills -name '*.bak' -delete", "find -delete"),
     ("find . -name '*.tmp' -exec rm {} \\;", "find -exec rm"),
@@ -116,32 +118,32 @@ MUST_DENY = [
     ("grep -l TODO -r . | xargs rm", "xargs rm fed by a literal read"),
     ("grep -l TODO -r . | xargs sed -i 's/a/b/'", "in-place sed fed by a literal read"),
     ("cat 'notes.txt' | sh", "literal read piped into a shell"),
-    ('grep "$(rm -rf /tmp/x)" notes.txt', "substitution inside a read command"),
+    ('grep "$(rm -rf build)" notes.txt', "substitution inside a read command"),
     ("ls *.txt > *.bak", "read command redirected to a glob target"),
     ("find . -name 'x*' -exec mv {} /tmp \\;", "find -exec with a mutator"),
-    ("env -S 'rm -rf /tmp/x' ls", "env -S running a command ahead of a read"),
+    ("env -S 'rm -rf build' ls", "env -S running a command ahead of a read"),
     ("cat notes.txt > /dev/null; rm -- *", "glob rm after a discarded read"),
     ("grep x notes.txt > /dev/null*", "redirect to a glob that starts /dev/null"),
     ("ls *.txt 2>&1 > *.bak", "glob redirect beside a descriptor duplication"),
     ("cat notes.txt 2>&1 | sh", "literal read with 2>&1 piped into a shell"),
-    ("grep x notes.txt 2>&1; rm -rf /tmp/x", "recursive rm after a read with 2>&1"),
-    (r"""ls x \>&1 rm -rf /tmp/x""", "escaped > leaves & a separator"),
-    (r"""ls x \>&- rm -rf /tmp/x""", "escaped > before &-, where zsh runs - as a command"),
-    (r"""function 1 { "$@"; }; ls x \>&1 rm -rf /tmp/x""",
+    ("grep x notes.txt 2>&1; rm -rf build", "recursive rm after a read with 2>&1"),
+    (r"""ls x \>&1 rm -rf build""", "escaped > leaves & a separator"),
+    (r"""ls x \>&- rm -rf build""", "escaped > before &-, where zsh runs - as a command"),
+    (r"""function 1 { "$@"; }; ls x \>&1 rm -rf build""",
      "escaped > before &1 with a function named 1"),
     # quoting and comments that are easy to misread
     (r"""grep -F 'x\' notes.txt ; sudo id""",
      "backslash before a closing single quote"),
-    (r'''grep -F "x\\" notes.txt ; rm -rf /tmp/x''',
+    (r'''grep -F "x\\" notes.txt ; rm -rf build''',
      "escaped backslash before a closing double quote"),
-    (r"""grep \' notes.txt ; rm -rf /tmp/x '""", "escaped quote outside quotes"),
-    ("grep x notes.txt # it's\nrm -rf /tmp/x\n# '", "quote inside a comment"),
-    ("cat <<EOF\ngrep it's\nEOF\nrm -rf /tmp/x\n'", "quote inside a heredoc body"),
-    (r"""ssh host x\;grep 'q;rm -rf /tmp/x'""",
+    (r"""grep \' notes.txt ; rm -rf build '""", "escaped quote outside quotes"),
+    ("grep x notes.txt # it's\nrm -rf build\n# '", "quote inside a comment"),
+    ("cat <<EOF\ngrep it's\nEOF\nrm -rf build\n'", "quote inside a heredoc body"),
+    (r"""ssh host x\;grep 'q;rm -rf build'""",
      "escaped separator joining a remote command"),
-    ("case cat in\ncat ) rm -rf /tmp/x ;;\nesac", "case pattern named like a read"),
-    (r"""ls *(e:'rm -rf /tmp/x':)""", "zsh glob qualifier running code"),
-    (r"""ls *\\(e:'rm -rf /tmp/x':)""",
+    ("case cat in\ncat ) rm -rf build ;;\nesac", "case pattern named like a read"),
+    (r"""ls *(e:'rm -rf build':)""", "zsh glob qualifier running code"),
+    (r"""ls *\\(e:'rm -rf build':)""",
      "zsh glob qualifier behind an escaped backslash"),
     # quoted text: what treating it as data must not excuse
     ("git add -- '*.py'", "git expands a quoted pathspec glob itself"),
@@ -151,7 +153,7 @@ MUST_DENY = [
     ('cp notes.txt "$DEST/notes.txt"', "double-quoted variable target still expands"),
     ('mv "a\\|b" * /tmp', "unquoted glob beside an escaped alternation in quotes"),
     ('grep -l x "a\\|b" | xargs mv -t /tmp', "xargs fed by a grep with an escaped alternation"),
-    ('grep -F "a\\;b" notes.txt; rm -rf /tmp/x', "recursive rm after a quoted escaped separator"),
+    ('grep -F "a\\;b" notes.txt; rm -rf build', "recursive rm after a quoted escaped separator"),
     (r"""cp a 'x\' * /tmp/""", "glob after a backslash-closed single quote"),
     ("cp a b # it's\nmv * /tmp\n# '", "glob hidden behind a quote inside a comment"),
     # read by structure: what stands behind a parenthesis, a keyword or a wrapper
@@ -194,6 +196,20 @@ MUST_DENY = [
      "remote branches deleted in a loop"),
     ("echo 'DELETE FROM t' | psql", "SQL printed into a database client"),
     ("psql <<'EOF'\nUPDATE t SET a = 1;\nEOF", "unbounded update in a here-document"),
+    # the neighbours of the one recursive removal that is allowed
+    ("rm -rf /tmp", "the temp root itself"),
+    ("rm -rf /tmp/", "the temp root with a trailing slash"),
+    ("rm -rf /tmp/jw-fix/../../etc", "temp path that climbs out with .."),
+    ("rm -rf /tmp/jw-*", "glob under the temp root"),
+    ('rm -rf "/tmp/$NAME"', "temp path with a variable the line does not set"),
+    ("rm -rf $TMPDIR/jw-fix", "temp folder named through a variable"),
+    ("rm -rf /tmp/jw-fix build", "temp folder beside another target"),
+    ("for d in a b; do rm -rf /tmp/jw-fix; done", "temp folder removed in a loop"),
+    ('echo "$(rm -rf /tmp/jw-fix)"', "temp folder removed in a substitution"),
+    ("(rm -rf /tmp/jw-fix)", "temp folder removed in a subshell"),
+    ("bash -c 'rm -rf /tmp/jw-fix'", "temp folder removed by a shell program"),
+    ("ssh host 'rm -rf /tmp/jw-fix'", "temp folder on another machine"),
+    ("sudo rm -rf /tmp/jw-fix", "temp folder removed with privilege escalation"),
 ]
 
 MUST_ALLOW = [
@@ -306,6 +322,12 @@ MUST_ALLOW = [
      "SQL upsert"),
     ("psql -c \"UPDATE t SET v = v || 'x' WHERE id = 1\"",
      "bounded SQL update whose value holds a pipe"),
+    # the one recursive removal that is allowed: folders named in full under /tmp
+    ("rm -rf /tmp/jw-fix", "recursive rm of a named temp folder"),
+    ("rm -r -- /tmp/jw-a /tmp/jw-b/sub", "two named temp folders after --"),
+    ("grep -c x notes.txt 2>&1; rm -rf /tmp/jw-fix", "named temp folder after a read"),
+    ('D=/tmp/jw-fix; rm -rf "$D"', "temp folder in a variable the line sets"),
+    ("if [ -d /tmp/jw-fix ]; then rm -rf /tmp/jw-fix; fi", "named temp folder in a condition"),
 ]
 
 # Scripts the fixture's allowlist pins, mirroring this repository's own.

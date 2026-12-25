@@ -92,7 +92,8 @@ In a fresh session, from a directory with **no** policy manifest — `/tmp` will
 
 ```
 ls -la                       # must be allowed
-rm -rf /tmp/does-not-exist   # must be denied: [reliability/universal]
+rm -rf does-not-exist        # must be denied: [reliability/universal]
+rm -rf /tmp/does-not-exist   # must be allowed: a folder named in full under /tmp
 npm run build                # must be ALLOWED here — no manifest, no policy layer
 ```
 
