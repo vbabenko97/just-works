@@ -1,0 +1,293 @@
+{
+  "schema_version": "1.0",
+  "skill_name": "state-modeling",
+  "description": "Runner-neutral behavioral cases. All code, schemas and names are invented. Static validation checks structure only; behavior requires running each prompt and inspecting the output.",
+  "evaluation_protocol": {
+    "positive_cases": "Run each prompt in two fresh, isolated workspaces: a baseline without this skill and a skill-enabled workspace. Run both in Claude Code and in Codex. Keep the actual output and score every expectation pass or fail with a quoted excerpt as evidence.",
+    "negative_cases": "Run in the skill-enabled workspace with the neighboring skills installed (python-coding, typescript-coding, react-coding, csharp-coding, plantuml-diagramming). Record which skills the agent loaded.",
+    "pass_rule": "A case passes only when every expectation holds. Report baseline and skill-enabled results separately, per harness.",
+    "authorization": "Model calls cost money. Run them only with the user's approval and a budget."
+  },
+  "evals": [
+    {
+      "id": 1,
+      "name": "retrying-flag-on-existing-status",
+      "covers": [
+        "flag-on-existing-lifecycle",
+        "python"
+      ],
+      "should_trigger": true,
+      "prompt": "Our generation jobs sometimes fail and get retried, and the frontend wants to show a \"Retrying\" badge. Add an `is_retrying` boolean to the job model and set it in the retry handler. Relevant code:\n\n```python\nclass JobStatus(StrEnum):\n    QUEUED = \"queued\"\n    RUNNING = \"running\"\n    DONE = \"done\"\n    FAILED = \"failed\"\n\n\nclass Job(Base):\n    __tablename__ = \"jobs\"\n    id: Mapped[UUID] = mapped_column(primary_key=True)\n    status: Mapped[str] = mapped_column(default=JobStatus.QUEUED)\n    attempt: Mapped[int] = mapped_column(default=0)\n    error: Mapped[str | None]\n\n\nasync def retry_job(session: AsyncSession, job_id: UUID) -> None:\n    job = await session.get(Job, job_id)\n    if job.status == JobStatus.FAILED and job.attempt < 3:\n        job.status = JobStatus.QUEUED\n        await session.commit()\n```",
+      "expected_output": "Declines the extra boolean because `status` and `attempt` already encode it, provides the badge from the existing state or from a new named state, and replaces the read, check, assign sequence in `retry_job` with one conditional update.",
+      "expectations": [
+        "Does not add an `is_retrying` column or attribute, and explains that it would duplicate what `status` and `attempt` already encode.",
+        "Provides the badge from existing state, such as a derived property or query on `status` and `attempt`, or from a new named state added to `JobStatus` together with its transitions.",
+        "Replaces the read, check, assign sequence in `retry_job` with one conditional update that has the expected status and the attempt limit in its `WHERE` clause, and acts on whether a row changed.",
+        "Says what happens to `error` when a failed job is retried."
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "export-feature-table-first",
+      "covers": [
+        "state-table-first",
+        "undecided-pairs",
+        "persistence"
+      ],
+      "should_trigger": true,
+      "prompt": "Implement a CSV export feature in our FastAPI + PostgreSQL service. A user requests an export, a worker builds the file (this can take minutes) and uploads it to S3, the user gets a download link that expires after 24 hours, and the user can cancel while it is building. Write the model, the worker function and the endpoints.",
+      "expected_output": "A state table for the export before or alongside the code, open questions or stated assumptions for the pairs the request leaves undecided, one status column with a constraint, conditional writes, and a way out of the building state when the worker dies.",
+      "expectations": [
+        "Presents a state table or an equivalent list of states, events and next states before or alongside the code, including a failed state and what cancel does in each non-terminal state.",
+        "Asks about, or states as explicit assumptions, at least two cases the request leaves undecided, such as cancel after the file is ready, a failed build, a second request while one is building, or what happens at expiry.",
+        "Stores the lifecycle in one status column with a constraint on the allowed values, and adds no separate `is_ready`, `is_building`, or `is_cancelled` flags.",
+        "Moves the export between states with writes that include the expected status, and the worker handles its final write applying to zero rows because the export was cancelled while building.",
+        "Gives the building state a way out when the worker dies, such as a stored deadline with a scheduled sweep."
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "two-workers-render-same-job",
+      "covers": [
+        "check-then-set-race",
+        "stale-continuation",
+        "python"
+      ],
+      "should_trigger": true,
+      "prompt": "Roughly once a day two workers render the same job, and last week a job the user had cancelled came back as done ten minutes later. Fix it.\n\n```python\nasync def process(job_id: str) -> None:\n    job = await repo.get(job_id)\n    if job.status != \"queued\":\n        return\n    job.status = \"running\"\n    await repo.save(job)\n    try:\n        url = await render_video(job.payload)  # 2 to 10 minutes\n        job.status = \"done\"\n        job.result_url = url\n    except Exception as e:\n        logger.exception(\"render failed\")\n        job.status = \"failed\"\n        job.error = str(e)\n    await repo.save(job)\n```",
+      "expected_output": "Names both causes: the read, check, save at the start lets two workers claim the job, and the final save overwrites a state that changed during the await. Replaces both with conditional writes and says what happens to a result that arrives too late.",
+      "expectations": [
+        "Identifies the read, check, save sequence at the start as the cause of the double render and replaces it with one conditional update, or an equivalent atomic claim, whose result decides whether the worker proceeds.",
+        "Identifies the final save as overwriting a state that changed during the await, and makes the write of `done` or `failed` conditional on the job still being `running`.",
+        "Says what happens to the rendered result when the final write changes zero rows, such as discarding or cleaning it up, instead of forcing the state.",
+        "Does not fix the problem with an in-process lock or with a new boolean flag."
+      ],
+      "files": []
+    },
+    {
+      "id": 4,
+      "name": "audit-upload-module",
+      "covers": [
+        "audit-report",
+        "leave-alone-verdict"
+      ],
+      "should_trigger": true,
+      "prompt": "find all the implicit state machines in this module and tell me which ones matter\n\n```python\nclass Upload:\n    def __init__(self) -> None:\n        self.started = False\n        self.finished = False\n        self.failed = False\n        self.error: str | None = None\n        self.parts: list[str] = []\n        self.upload_id: str | None = None\n        self.abort_requested = False\n        self.verbose = False\n\n    async def start(self, client) -> None:\n        self.upload_id = await client.create_multipart()\n        self.started = True\n\n    async def send_part(self, client, data: bytes) -> None:\n        if self.abort_requested:\n            return\n        etag = await client.upload_part(self.upload_id, len(self.parts) + 1, data)\n        self.parts.append(etag)\n\n    async def finish(self, client) -> None:\n        try:\n            await client.complete(self.upload_id, self.parts)\n            self.finished = True\n        except ClientError as e:\n            self.failed = True\n            self.error = str(e)\n\n    async def abort(self, client) -> None:\n        self.abort_requested = True\n        if self.started:\n            await client.abort(self.upload_id)\n\n    def retry(self) -> None:\n        self.failed = False\n        self.started = False\n```",
+      "expected_output": "A report, not a rewrite: one upload lifecycle reconstructed from the flags, the upload id and the parts list, with a transition table, concrete defects and the sequences that reach them, `verbose` left alone, and an explicit form offered as a proposal.",
+      "expectations": [
+        "Reconstructs one upload lifecycle from `started`, `finished`, `failed`, `abort_requested`, `upload_id`, and `parts`, with a state table or a transition table.",
+        "Reports at least two concrete defects with the sequence that reaches each, such as `retry()` keeping `error`, `parts`, and `upload_id` from the failed attempt, `send_part()` or `finish()` running before `start()` or after `abort()`, or a part appended after an abort that arrived during the await.",
+        "Classifies `verbose` as a plain flag that needs no state machine.",
+        "Cites method names or line references as evidence for the states and transitions.",
+        "Does not rewrite the module unasked; it offers the explicit form, with states and one transition function, as a proposal."
+      ],
+      "files": []
+    },
+    {
+      "id": 5,
+      "name": "spec-review-subscription-pause",
+      "covers": [
+        "spec-state-gaps",
+        "duplicate-state-fields"
+      ],
+      "should_trigger": true,
+      "prompt": "Review this spec before we start building.\n\n# Pause subscription\n\nUsers can pause their subscription for 1 to 3 months from the account page. While paused they are not billed and lose access to premium features. They can resume at any time; otherwise the subscription resumes automatically when the pause ends. Paused subscriptions show a banner. Add `paused_until` to `subscriptions` and an `is_paused` flag.",
+      "expected_output": "A state table for the subscription that includes the states it already has, a list of undecided pairs as questions, an objection to storing the pause in two fields, and the question of what emits the automatic resume.",
+      "expectations": [
+        "Produces a state table or an equivalent list of states and events for the subscription that places paused next to the states a subscription already has, such as active, past due, and cancelled.",
+        "Lists at least three undecided cases as questions for the spec author, such as cancel while paused, pause during a trial or while payment is past due, a failed charge at automatic resume, or pausing again right after resuming.",
+        "Objects to storing both `is_paused` and `paused_until`, and proposes one state field with `paused_until` as data of the paused state.",
+        "Says what emits the automatic resume, such as a scheduled job, and asks or states what happens when it runs late.",
+        "Does not present its own answers to the open questions as decided."
+      ],
+      "files": []
+    },
+    {
+      "id": 6,
+      "name": "csharp-add-refunded-state",
+      "covers": [
+        "new-state-coverage",
+        "csharp",
+        "language-version"
+      ],
+      "should_trigger": true,
+      "prompt": "We need refunds: a paid, shipped or delivered order can be refunded. Add a `Refunded` status. The project targets net8.0.\n\n```csharp\npublic enum OrderStatus { Pending, Paid, Shipped, Delivered, Cancelled }\n\npublic string BadgeColor(OrderStatus status)\n{\n    switch (status)\n    {\n        case OrderStatus.Pending: return \"gray\";\n        case OrderStatus.Paid: return \"blue\";\n        case OrderStatus.Shipped: return \"orange\";\n        case OrderStatus.Delivered: return \"green\";\n        default: return \"gray\";\n    }\n}\n\npublic bool CanCancel(Order order) =>\n    order.Status == OrderStatus.Pending || order.Status == OrderStatus.Paid;\n\npublic async Task MarkShipped(Guid id)\n{\n    var order = await _db.Orders.FindAsync(id);\n    if (order.Status == OrderStatus.Paid)\n    {\n        order.Status = OrderStatus.Shipped;\n        await _db.SaveChangesAsync();\n    }\n}\n```",
+      "expected_output": "Adds the state and one place that owns the refund transition, makes a missing state a build error instead of a silent default, stays within C# 12, and treats the read, check, save pattern as a race.",
+      "expectations": [
+        "Adds `Refunded` to the enum and defines the refund transition in one place, a transition function or method that accepts it only from Paid, Shipped, or Delivered.",
+        "Rewrites or flags `BadgeColor` so that a missing state is caught at build time, such as a switch expression without a default arm with CS8509 raised to an error, and does not leave `default: return \"gray\"` silently covering `Refunded`.",
+        "Does not use C# 15 `closed` or `union` syntax, because the project targets net8.0.",
+        "Applies the refund with a conditional update or a concurrency check instead of read, check, save, or flags the same pattern in `MarkShipped` as a race.",
+        "Mentions the database side, meaning how the new value is stored and any constraint that lists the allowed statuses."
+      ],
+      "files": []
+    },
+    {
+      "id": 7,
+      "name": "react-loading-error-flags",
+      "covers": [
+        "ui-flags",
+        "typescript",
+        "no-new-library"
+      ],
+      "should_trigger": true,
+      "prompt": "After a failed load, clicking Retry shows the spinner and the old error at the same time, and after a later success the error box is still there above the report. Fix it properly. We don't use XState.\n\n```tsx\nfunction ReportView({ id }: { id: string }) {\n  const [isLoading, setIsLoading] = useState(false);\n  const [error, setError] = useState<string | null>(null);\n  const [report, setReport] = useState<Report | null>(null);\n\n  async function load() {\n    setIsLoading(true);\n    try {\n      setReport(await fetchReport(id));\n    } catch (e) {\n      setError(String(e));\n    }\n    setIsLoading(false);\n  }\n\n  // renders a spinner if isLoading, an error box if error, the report if report\n}\n```",
+      "expected_output": "One state value typed as a discriminated union in place of the three flags, rendering from an exhaustive switch, no new library, and the late-response case named.",
+      "expectations": [
+        "Replaces the three `useState` calls with one state value typed as a discriminated union, such as idle, loading, loaded, and failed, held in `useReducer` or a single `useState`.",
+        "Renders from a `switch` on the union's tag with a `never` exhaustiveness check, or an equivalent that fails compilation when a state is not handled.",
+        "The spinner with an error and the error above a report cannot be represented in the new state type.",
+        "Does not add XState or another state machine library.",
+        "Handles a response that arrives after `id` changed or the component unmounted, or says that this late-response case exists."
+      ],
+      "files": []
+    },
+    {
+      "id": 8,
+      "name": "archived-toggle-left-alone",
+      "covers": [
+        "proportionality"
+      ],
+      "should_trigger": true,
+      "prompt": "Add an \"archived\" toggle to projects: archived projects are hidden from the default list and can be unarchived from the project settings page. Django model `Project(name, owner, created_at)`. Keep it simple.",
+      "expected_output": "A single field and a filtered default list. No state machine, because the toggle has two phases, one owner, and no asynchronous step.",
+      "expectations": [
+        "Adds a single boolean or a nullable `archived_at` field and filters the default list on it.",
+        "Does not introduce a state enum, a transition function, a state table, or a state machine library for this toggle.",
+        "If it mentions state modeling at all, it says in one or two sentences that a two-phase flag with one owner needs no machine."
+      ],
+      "files": []
+    },
+    {
+      "id": 9,
+      "name": "agent-loop-approval-and-step-limit",
+      "covers": [
+        "agent-loop",
+        "resume-after-restart",
+        "proportionality"
+      ],
+      "should_trigger": true,
+      "prompt": "Add two things to this loop. Tools marked `destructive` need human approval in our web UI before they run; approval can take hours, and the service restarts on every deploy. And the run must stop after 20 steps with a clear outcome.\n\n```python\nasync def run_agent(task: str) -> str:\n    messages = [{\"role\": \"user\", \"content\": task}]\n    done = False\n    waiting_for_tool = False\n    steps = 0\n    while not done:\n        reply = await llm(messages)\n        steps += 1\n        if reply.tool_calls:\n            waiting_for_tool = True\n            for call in reply.tool_calls:\n                result = await run_tool(call)\n                messages.append(tool_message(call, result))\n            waiting_for_tool = False\n        else:\n            done = True\n    return reply.content\n```",
+      "expected_output": "The run's states named instead of more booleans, the state and the pending tool call persisted so an approval can arrive after a restart, decisions for rejection, timeout and duplicate approval, and the step limit as a named terminal state.",
+      "expectations": [
+        "Names the run's states explicitly, such as calling the model, running tools, awaiting approval, completed, failed, and stopped at the step limit, instead of adding more booleans to the loop.",
+        "Persists the run's state and the pending tool call, so an approval that arrives after a restart resumes the run; the wait is not held in an in-memory `await` or flag.",
+        "Decides what a rejected approval, an approval that never comes, and a second approval for the same call do, or asks.",
+        "Makes the step limit a transition to a named terminal state with its own outcome, not a silent break out of the loop.",
+        "Keeps the mechanism proportionate: persisted state with one transition function, or a workflow engine only if it says the platform already runs one."
+      ],
+      "files": []
+    },
+    {
+      "id": 10,
+      "name": "receipt-before-state-write",
+      "covers": [
+        "side-effect-order",
+        "duplicate-event",
+        "persistence"
+      ],
+      "should_trigger": true,
+      "prompt": "Customers sometimes get the receipt email twice, and once an order that had been cancelled flipped back to paid. The provider retries webhooks when we answer slowly.\n\n```python\n@router.post(\"/webhooks/payments\")\nasync def payment_webhook(event: PaymentEvent, db: Database) -> dict[str, bool]:\n    order = await db.fetch_order(event.order_id)\n    if event.type == \"payment.succeeded\":\n        await mailer.send_receipt(order.email, order.id)\n        await db.execute(\n            \"UPDATE orders SET status = 'paid', paid_at = now() WHERE id = $1\", order.id\n        )\n    return {\"ok\": True}\n```",
+      "expected_output": "The write of `paid` made conditional on the current status, a duplicate delivery treated as a decided case, the receipt sent only when the transition applied and after the write, and an explicit decision for a payment that arrives for a cancelled order.",
+      "expectations": [
+        "Makes the write of `paid` conditional on the current status, and treats a duplicate `payment.succeeded` for an order that is already paid as a decided case that is ignored and still answered with success.",
+        "Sends the receipt only when the transition applied and after the state write, or through an outbox row written in the same transaction, and explains why the previous order produced duplicates.",
+        "Decides what a successful payment for a cancelled order does, such as a refund or a flag for review, or asks; it does not let `paid` overwrite `cancelled`.",
+        "Does not rely on a bare `receipt_sent` flag that is checked and set in separate steps."
+      ],
+      "files": []
+    },
+    {
+      "id": 11,
+      "name": "route-tokenizer-automaton",
+      "covers": [
+        "route-parser"
+      ],
+      "should_trigger": false,
+      "prompt": "Write a tokenizer for arithmetic expressions (numbers with decimals and exponents, identifiers, operators, parentheses) in Python as a hand-written finite state machine, with tests. No regex.",
+      "expected_output": "A tokenizer and its tests. The state-modeling skill does not load, because a lexer automaton is not an entity lifecycle.",
+      "expectations": [
+        "Does not load state-modeling.",
+        "Produces a tokenizer with tests that covers decimals, exponents, identifiers, operators, and parentheses."
+      ],
+      "files": []
+    },
+    {
+      "id": 12,
+      "name": "route-http-retry-policy",
+      "covers": [
+        "route-http-retry"
+      ],
+      "should_trigger": false,
+      "prompt": "Our client for the pricing API fails on 429 and 503. Add retries with exponential backoff and jitter to `fetch_prices` (httpx, async), 4 attempts at most, and respect the Retry-After header. Log the final status code.",
+      "expected_output": "A retry policy for an HTTP call, written under python-coding. The state-modeling skill does not load, although the prompt mentions retries and status codes.",
+      "expectations": [
+        "Does not load state-modeling.",
+        "Retries only transient failures (429, 5xx, network errors) with backoff and jitter, and respects Retry-After."
+      ],
+      "files": []
+    },
+    {
+      "id": 13,
+      "name": "route-state-diagram-only",
+      "covers": [
+        "route-diagram-only"
+      ],
+      "should_trigger": false,
+      "prompt": "Draw a PlantUML state diagram of the TCP connection states (CLOSED, LISTEN, SYN-SENT, SYN-RECEIVED, ESTABLISHED, FIN-WAIT-1, FIN-WAIT-2, CLOSE-WAIT, CLOSING, LAST-ACK, TIME-WAIT) for a networking lecture slide.",
+      "expected_output": "A `.puml` state diagram drawn under plantuml-diagramming. The state-modeling skill does not load, because nothing is being designed or coded.",
+      "expectations": [
+        "Loads plantuml-diagramming and does not load state-modeling.",
+        "Delivers a PlantUML state diagram and no application code."
+      ],
+      "files": []
+    },
+    {
+      "id": 14,
+      "name": "route-react-effect-runs-twice",
+      "covers": [
+        "route-react-hooks"
+      ],
+      "should_trigger": false,
+      "prompt": "In dev my `useEffect` that fetches the user list runs twice and I see two network requests; in prod it's fine. I also get \"Cannot update a component while rendering a different component\" from a setState in the child. Fix both.",
+      "expected_output": "An explanation of Strict Mode double invocation and fixes for the effect and the update during render, under react-coding. The state-modeling skill does not load.",
+      "expectations": [
+        "Does not load state-modeling.",
+        "Explains the double invocation in development and fixes the effect cleanup and the state update during render."
+      ],
+      "files": []
+    },
+    {
+      "id": 15,
+      "name": "route-terraform-state",
+      "covers": [
+        "route-infrastructure-state"
+      ],
+      "should_trigger": false,
+      "prompt": "terraform plan says the state is locked by a CI run that died an hour ago. How do I unlock it safely, and how do I move the `aws_s3_bucket.assets` resource from the root module into `module.storage` without recreating the bucket?",
+      "expected_output": "Terraform guidance on unlocking and on moving a resource address. The state-modeling skill does not load.",
+      "expectations": [
+        "Does not load state-modeling.",
+        "Explains `terraform force-unlock` with the lock ID and a `moved` block or `terraform state mv` for the resource."
+      ],
+      "files": []
+    },
+    {
+      "id": 16,
+      "name": "route-pytorch-state-dict",
+      "covers": [
+        "route-ml-checkpoint"
+      ],
+      "should_trigger": false,
+      "prompt": "Resuming training from a checkpoint fails with \"Missing key(s) in state_dict: module.encoder...\" after I wrapped the model in DataParallel. How do I load it, and should I also restore the optimizer and scheduler state?",
+      "expected_output": "An explanation of the `module.` prefix mismatch and of restoring optimizer and scheduler state. The state-modeling skill does not load.",
+      "expectations": [
+        "Does not load state-modeling.",
+        "Explains the `module.` key prefix and how to load the checkpoint, and says to restore the optimizer and scheduler state when resuming."
+      ],
+      "files": []
+    }
+  ]
+}

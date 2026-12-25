@@ -58,6 +58,7 @@ Use the global installer for Codex setup. This repo's `.codex/config.toml` also 
 | REST APIs | `rest-api` URL conventions, methods, status codes, errors, pagination, versioning and authentication |
 | Repository cleanup | `repo-professionalizer` reorganizing a repository for review, handoff or open source |
 | Architecture patterns | DDD, feature-driven |
+| Lifecycles and state machines | `state-modeling` when a lifecycle needs an explicit state machine, the state table, one transition function, exhaustiveness checks and conditional writes, with patterns for Python, C# and TypeScript and an audit procedure for implicit state machines |
 | Issue-tracker tickets | `ticket-writing` titles, sections per ticket type, acceptance criteria and bug reproduction fields for Jira, Linear, ClickUp, GitHub Issues and Asana<br>`sprint-estimation` story points, when asked for an estimate |
 | SQL | `sql-assistant` writes, reviews, optimizes, and converts SQL for PostgreSQL, MySQL, MariaDB, SQL Server, Oracle, SQLite, BigQuery, Snowflake, and DuckDB, with per-engine references and rules for when SQL may be executed |
 | ML system design | `ml-system-design` authoring, with one template for predictive ML and one for RAG, LLM applications and agents<br>`ml-system-design-review` rubric-graded critique<br>`ai-stage-gate` Go/Kill gate reviews |
