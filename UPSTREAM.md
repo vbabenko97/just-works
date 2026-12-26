@@ -163,9 +163,9 @@ Corrects an earlier mistaken conclusion, including the reasoning recorded in com
 
 `.codex/config.toml` serves two distinct roles:
 
-1. **Installation baseline.** `install.sh:386-412` and `bin/cli.mjs:276-295` install
-   `.codex/{agents,prompts,skills,hooks.json,config.toml}` into `~/.codex/` (skills to
-   `~/.agents/skills`), choosing `.default` or personal variants. The tracked file is a *baseline
+1. **Installation baseline.** `install.sh` and `bin/cli.mjs` install
+   `.codex/{agents,prompts,hooks.json,config.toml}` into `~/.codex/`, choosing `.default` or
+   personal variants. [Skills](#skill-distribution) go to `~/.agents/skills`. The tracked file is a *baseline
    for installation*, **not** a mirror of the live file and not a target to make identical.
 2. **Live project layer.** Codex reads this repo's `.codex/config.toml` as a trusted project layer
    when run here. Demonstrated 2026-09-22: `codex mcp list` from this repo lists `playwright`
@@ -266,15 +266,29 @@ Spike and Discovery template with the required sections. The Vocabulary section 
 definitions sit in the type sections, and the Definition of Done rule sits under Acceptance criteria.
 When an upstream change touches one of the moved sections, apply it to the reference file.
 
+### Skill distribution
+
+Decision of 2026-12-26. Keep one editable source for shared skills and two independent
+global installations. This supersedes the separate source trees described in the
+2026-10-20 and 2026-12-24 intake rows. The upstream design in `4a4e3ea` would link
+one global installation to the other. Separate global files keep updates, backups and
+provider-specific behavior independent. Only the local Codex discovery paths in this
+checkout use symlinks. See [package selection](docs/architecture.md#module-boundaries)
+and [verification](README.md#update-or-verify-only-skills).
+
 ### `install.sh` — workspaces, backup rotation, stale ownership
 
 This fork's `install.sh` differs from upstream in three ways. It does not install skill-creator
 evaluation workspaces (top-level `<name>-workspace/` directories, which `.gitignore` already keeps out
 of the repository), and it treats copies an earlier run installed as stale. It keeps the newest three
-`<timestamp>` backups in `~/just-works-backups/` (`--keep-backups N`, `0` keeps all) and never touches
-other entries there. A run without `--prune` keeps ownership of the stale entries it reports, so a
-later `--prune` run can still remove them. When an upstream installer change is imported, keep all
-three. `install.bat` has none of them.
+`<timestamp>` backups in each of `~/just-works-backups/` and its `skills-only/` subdirectory
+(`--keep-backups N`, `0` keeps all). Runs in the same second reserve distinct directories.
+Rotation includes the [numbered backups](README.md#update-or-verify-only-skills).
+A run without `--prune` keeps ownership of the stale entries it reports, so a
+later `--prune` run can still remove them. Verification warns about these entries and
+requires one record per current package. When an upstream installer change is imported, keep all
+three. `install.bat` and the Node CLI share the workspace exclusion. Backup rotation
+and pruning are specific to `install.sh`.
 
 ## Intake log
 
@@ -385,9 +399,9 @@ the rest rejected or deferred.**
 
 ## Vendored third-party skills
 
-Copied verbatim into both `.claude/skills/` and `.codex/skills/`, with no local edits unless the
-notes below state one. To refresh: clone the source, `diff -r` against both copies, copy over,
-reapply any stated local edit, and repeat the verification listed.
+Refresh the package in `.claude/skills/` once. Compare it with the upstream source,
+reapply any local edits listed below, check for a provider override and repeat the
+listed verification.
 
 | Skills | Source | Revision | License | Added in | Verified |
 |---|---|---|---|---|---|

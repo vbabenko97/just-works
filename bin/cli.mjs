@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 
-import { readFileSync, existsSync, mkdirSync, cpSync, copyFileSync, rmSync, statSync } from 'node:fs';
+import {
+  copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync,
+  readFileSync, renameSync, rmSync, statSync, writeFileSync,
+} from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { homedir } from 'node:os';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { installSkills, prepareSkills } from './skills.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -40,6 +44,8 @@ Options:
   --skip-statusline     Skip installing statusline-command.sh
   --skip-skills-claude  Skip installing Claude Code skills
   --skip-skills-codex   Skip installing Codex skills
+  --skills-only      Install and verify only skills for the selected clients
+  --check-skills     Verify installed skills without changing them
   --claude-only      Install only Claude Code files (~/.claude/)
   --codex-only       Install only Codex files (~/.codex/, ~/.agents/)
   --dry-run          Show what would be installed without making changes
@@ -82,6 +88,8 @@ const flags = {
   skipStatusline: false,
   skipSkillsClaude: false,
   skipSkillsCodex: false,
+  skillsOnly: false,
+  checkSkills: false,
   noBackup: false,
 };
 
@@ -96,6 +104,8 @@ for (const arg of args) {
     case '--skip-statusline':   flags.skipStatusline = true; break;
     case '--skip-skills-claude': flags.skipSkillsClaude = true; break;
     case '--skip-skills-codex': flags.skipSkillsCodex = true; break;
+    case '--skills-only':       flags.skillsOnly = true; break;
+    case '--check-skills':      flags.checkSkills = flags.skillsOnly = true; break;
     case '--no-backup':         flags.noBackup = true; break;
     case '-v': case '--version': {
       const pkg = JSON.parse(readFileSync(join(PACKAGE_ROOT, 'package.json'), 'utf8'));
@@ -116,6 +126,12 @@ if (flags.claudeOnly && flags.codexOnly) {
   error('--claude-only and --codex-only are mutually exclusive');
   process.exit(1);
 }
+const claudeSkills = !flags.codexOnly && !flags.skipSkillsClaude;
+const codexSkills = !flags.claudeOnly && !flags.skipSkillsCodex;
+if (flags.skillsOnly && !claudeSkills && !codexSkills) {
+  error('No skills selected');
+  process.exit(1);
+}
 
 // ---------------------------------------------------------------------------
 // Timestamp & paths
@@ -128,16 +144,42 @@ const HOME = homedir();
 const CLAUDE_HOME = join(HOME, '.claude');
 const CODEX_HOME  = join(HOME, '.codex');
 const AGENTS_HOME = join(HOME, '.agents');
-const BACKUP_DIR  = join(HOME, 'just-works-backups', TIMESTAMP);
+const BACKUP_ROOT = join(HOME, 'just-works-backups', flags.skillsOnly ? 'skills-only' : '');
 
 // ---------------------------------------------------------------------------
 // Core operations
 // ---------------------------------------------------------------------------
-function backupTarget(targetPath, backupDir, dryRun) {
+function reserveBackupDir() {
+  mkdirSync(BACKUP_ROOT, { recursive: true });
+  // Match install.sh's sort order even after rotation removed earlier runs.
+  const numbered = new RegExp(`^${TIMESTAMP}-([0-9]{6})$`);
+  let next = 0;
+  for (const name of readdirSync(BACKUP_ROOT)) {
+    const match = numbered.exec(name);
+    if (match && existsSync(join(BACKUP_ROOT, name, '.just-works-backup'))) {
+      next = Math.max(next, Number(match[1]) + 1);
+    }
+  }
+  for (;; next++) {
+    const suffix = next ? '-' + String(next).padStart(6, '0') : '';
+    const dir = join(BACKUP_ROOT, TIMESTAMP + suffix);
+    try {
+      mkdirSync(dir, { mode: 0o700 });
+    } catch (err) {
+      if (err.code !== 'EEXIST') throw err;
+      continue;
+    }
+    if (suffix) writeFileSync(join(dir, '.just-works-backup'), '', { flag: 'wx' });
+    return dir;
+  }
+}
+
+function backupTarget(targetPath, opts) {
   if (!existsSync(targetPath)) return;
+  opts.backupDir ??= opts.dryRun ? join(BACKUP_ROOT, TIMESTAMP) : reserveBackupDir();
   const relPath = relative(HOME, targetPath);
-  const backupPath = join(backupDir, relPath);
-  if (dryRun) {
+  const backupPath = join(opts.backupDir, relPath);
+  if (opts.dryRun) {
     warn(`Would back up: ${targetPath} -> ${backupPath}`);
   } else {
     mkdirSync(dirname(backupPath), { recursive: true });
@@ -163,11 +205,11 @@ function cleanTarget(targetPath, dryRun) {
 
 // Directories are never wholesale-removed: destinations legitimately contain
 // user-owned entries (local skills, personal agents) alongside installed ones.
-function prepareTarget(targetPath, backupDir, doBackup, dryRun) {
-  if (doBackup) {
-    backupTarget(targetPath, backupDir, dryRun);
+function prepareTarget(targetPath, opts) {
+  if (opts.doBackup) {
+    backupTarget(targetPath, opts);
   } else if (existsSync(targetPath) && statSync(targetPath).isFile()) {
-    cleanTarget(targetPath, dryRun);
+    cleanTarget(targetPath, opts.dryRun);
   }
 }
 
@@ -176,7 +218,7 @@ function installDir(srcDir, destDir, label, opts) {
     warn(`Source not found, skipping: ${srcDir}`);
     return;
   }
-  prepareTarget(destDir, opts.backupDir, opts.doBackup, opts.dryRun);
+  prepareTarget(destDir, opts);
   if (opts.dryRun) {
     info(`Would copy: ${srcDir}/ -> ${destDir}/`);
   } else {
@@ -191,7 +233,7 @@ function installFile(srcFile, destFile, label, opts) {
     warn(`Source not found, skipping: ${srcFile}`);
     return;
   }
-  prepareTarget(destFile, opts.backupDir, opts.doBackup, opts.dryRun);
+  prepareTarget(destFile, opts);
   if (opts.dryRun) {
     info(`Would copy: ${srcFile} -> ${destFile}`);
   } else {
@@ -223,7 +265,7 @@ async function main() {
 
   // Determine backup behavior
   let doBackup = true;
-  if (!flags.dryRun) {
+  if (!flags.dryRun && !flags.checkSkills) {
     if (flags.noBackup) {
       doBackup = false;
     } else if (!process.stdin.isTTY) {
@@ -235,17 +277,49 @@ async function main() {
     console.log();
   }
 
-  const opts = { backupDir: BACKUP_DIR, doBackup, dryRun: flags.dryRun };
+  const opts = { doBackup, dryRun: flags.dryRun };
+
+  const collections = [];
+  if (claudeSkills) collections.push(prepareSkills(PACKAGE_ROOT, 'claude', join(CLAUDE_HOME, 'skills'), flags));
+  if (codexSkills) collections.push(prepareSkills(PACKAGE_ROOT, 'codex', join(AGENTS_HOME, 'skills'), flags));
+  const backup = dest => prepareTarget(dest, opts);
+  const owned = collections.flatMap(plan => installSkills(plan, flags, backup));
+  if (owned.length) {
+    const manifest = join(HOME, '.just-works-manifest');
+    const previous = existsSync(manifest) ? readFileSync(manifest, 'utf8').split(/\r?\n/).filter(Boolean) : [];
+    const roots = new Set(owned.map(path => dirname(path)));
+    const records = new Map(owned.map(path => [path, 0]));
+    const retained = [];
+    for (const path of previous) {
+      if (!roots.has(dirname(path))) {
+        retained.push(path);
+      } else if (records.has(path)) {
+        records.set(path, records.get(path) + 1);
+      } else if (flags.checkSkills || lstatSync(path, { throwIfNoEntry: false })) {
+        // Keep installed, retired packages eligible for install.sh --prune.
+        warn(`Stale skill record: ${path}`);
+        retained.push(path);
+      }
+    }
+    if (flags.checkSkills) {
+      for (const [path, count] of records) {
+        if (count !== 1) {
+          throw new Error(`Skill ownership differs in ${manifest}: expected one record for ${path}, found ${count}`);
+        }
+      }
+      return;
+    }
+    const entries = [...new Set([...retained, ...owned])].sort();
+    const temp = manifest + '.' + process.pid;
+    writeFileSync(temp, entries.join('\n') + '\n', { flag: 'wx' });
+    renameSync(temp, manifest);
+  }
+  if (flags.skillsOnly) return;
 
   // --- Claude Code ---
   if (!flags.codexOnly) {
     console.log(`${BOLD}Claude Code${NC}`);
     installDir(join(PACKAGE_ROOT, '.claude', 'agents'),   join(CLAUDE_HOME, 'agents'),   'agents',   opts);
-    if (!flags.skipSkillsClaude) {
-      installDir(join(PACKAGE_ROOT, '.claude', 'skills'),  join(CLAUDE_HOME, 'skills'),   'skills',   opts);
-    } else {
-      info('Skipping Claude skills (--skip-skills-claude)');
-    }
     installDir(join(PACKAGE_ROOT, '.claude', 'commands'), join(CLAUDE_HOME, 'commands'), 'commands', opts);
     installDir(join(PACKAGE_ROOT, '.claude', 'output-styles'), join(CLAUDE_HOME, 'output-styles'), 'output-styles', opts);
     if (flags.personal) {
@@ -277,13 +351,6 @@ async function main() {
     console.log(`${BOLD}Codex${NC}`);
     installDir(join(PACKAGE_ROOT, '.codex', 'agents'),  join(CODEX_HOME, 'agents'),  'agents',  opts);
     installDir(join(PACKAGE_ROOT, '.codex', 'prompts'), join(CODEX_HOME, 'prompts'), 'prompts', opts);
-    if (!flags.skipSkillsCodex) {
-      // Codex discovers skills at ~/.agents/skills/ (see AGENTS.md, install.sh).
-      installDir(join(PACKAGE_ROOT, '.codex', 'skills'),  join(AGENTS_HOME, 'skills'),  'skills (-> ~/.agents/)', opts);
-    } else {
-      info('Skipping Codex skills (--skip-skills-codex)');
-    }
-
     if (!flags.skipConfig) {
       const azureDir = join(PACKAGE_ROOT, '.codex', 'config', 'azure');
       const configSrc = flags.azure
@@ -309,8 +376,8 @@ async function main() {
     console.log(`${YELLOW}Dry run complete — no files were modified.${NC}`);
   } else {
     console.log(`${GREEN}Done.${NC}`);
-    if (doBackup) {
-      console.log(`  Backups:     ${BACKUP_DIR}/`);
+    if (opts.backupDir) {
+      console.log(`  Backups:     ${opts.backupDir}/`);
     }
     if (!flags.codexOnly) {
       console.log(`  Claude Code: ${CLAUDE_HOME}/`);

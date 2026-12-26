@@ -4,23 +4,26 @@ Drop-in AI agent workflows, coding skills, and prompt standards for **Claude Cod
 
 Fork of [dynokostya/just-works](https://github.com/dynokostya/just-works), maintained independently; upstream changes are reviewed and recorded in [UPSTREAM.md](UPSTREAM.md).
 
-`install.sh` copies the Claude Code and Codex trees into your home directory, and the Claude Code plugin manager installs the plugins (see [Plugins](#plugins)):
+`install.sh` installs the shared skills and each client's own files. The [plugin manager](#plugins) installs plugins separately.
 
 ```mermaid
 flowchart LR
   subgraph repo["This repository"]
-    claude[".claude/: agents, skills,<br>commands, output-styles, rules"]
+    claude[".claude/: agents,<br>commands, output-styles, rules"]
     claudemd["CLAUDE.md, CLAUDE-CHAT.md"]
     codex[".codex/: agents, prompts"]
     agentsmd["AGENTS.md"]
-    codexskills[".codex/skills/"]
+    skills[".claude/skills/"]
+    overrides[".codex/skill-overrides/"]
     plugins["plugins/: reliability,<br>product-analyst"]
   end
   claude -->|install.sh| home_claude["~/.claude/"]
   claudemd -->|install.sh| home_claude
   codex -->|install.sh| home_codex["~/.codex/"]
   agentsmd -->|install.sh| home_codex
-  codexskills -->|install.sh| home_agents["~/.agents/skills/"]
+  skills -->|install.sh| home_claude
+  skills -->|install.sh| home_agents["~/.agents/skills/"]
+  overrides -->|replace matching packages| home_agents
   plugins -->|claude plugin install| cache["Claude Code plugin cache"]
 ```
 
@@ -76,8 +79,8 @@ Use the global installer for Codex setup. This repo's `.codex/config.toml` also 
 | MSCA Postdoctoral Fellowship 2026 applications | Invoke `msca-pf-european-2026` for drafting and final checks or `msca-pf-2026-reviewer` for independent review. Both use the [2026 rules](.claude/skills/msca-pf-european-2026/references/official-rules-2026.md). Keep proposal materials and voice profiles outside the skill trees. |
 | Personal finance | `bank-broker-due-diligence`, [`cashflow-and-net-worth-auditor`](.claude/skills/cashflow-and-net-worth-auditor/references/data_contract.md#unresolved-numeric-inputs), `debt-and-obligation-prioritizer`, `emergency-fund-planner`, `finance-data-normalizer`, [`finance-privacy-redactor`](.claude/skills/finance-privacy-redactor/SKILL.md) (local redaction guide), `financial-stress-tester`, `income-optimizer`, `investment-policy-builder`, `portfolio-rebalancer-and-risk-review`, `subscription-and-expense-auditor`, `tax-and-residency-watch` |
 | GitHub profile and README presentation | `github-presentation`, invoke manually |
-| Delegated task execution | `goal` runs a task with selective delegation to Claude specialists and an optional Codex review, invoke manually with `/goal` |
-| Independent review | [`independent-review-loop`](.claude/skills/independent-review-loop/SKILL.md) runs bounded review and fix rounds. A second recurrence of the same blocker [pauses work for an architecture review](.claude/skills/independent-review-loop/SKILL.md#handle-recurring-blockers). Invoke with `/independent-review-loop` in Claude or [`$independent-review-loop`](.codex/skills/independent-review-loop/SKILL.md) in Codex. |
+| Delegated task execution | [`/goal`](.claude/skills/goal/README.md) coordinates Claude specialists and an optional Codex review. [`$goal`](.codex/skill-overrides/goal/README.md) uses the roles available in the active Codex session. |
+| Independent review | [`independent-review-loop`](.claude/skills/independent-review-loop/SKILL.md) runs bounded review and fix rounds. A second recurrence of the same blocker [pauses work for an architecture review](.claude/skills/independent-review-loop/SKILL.md#handle-recurring-blockers). Invoke with `/independent-review-loop` in Claude or `$independent-review-loop` in Codex. |
 | Behavioral modes | `minimal-coding`<br>`i-have-adhd` output shaped for a reader with ADHD, invoke with `/i-have-adhd` |
 
 **Permission rules** — this repo's `.claude/settings.json` denies `Read` access to `.env` files except `.env.example`, `*.pem`, `*.key`, credentials, cloud configs, SSH keys, Terraform state, and database files. The global install template, `settings.json.default`, has an empty deny-list.
@@ -90,11 +93,32 @@ The documentation rules in [AGENTS.md](AGENTS.md#documentation) and [CLAUDE.md](
 |---|---|---|
 | Generate or update project and feature documentation; check requested capability coverage | [project-docs](.claude/commands/project-docs.md) | [project-docs](.codex/prompts/project-docs.md) |
 | Write documentation from implementation and requirement evidence | [docs-agent](.claude/agents/docs-agent.md) | [docs-agent](.codex/agents/docs-agent.toml) |
-| Shorten documents while checking preservation of their information | [lossless-doc-compress](.claude/skills/lossless-doc-compress/SKILL.md) | [lossless-doc-compress](.codex/skills/lossless-doc-compress/SKILL.md) |
+| Shorten documents while checking preservation of their information | [lossless-doc-compress](.claude/skills/lossless-doc-compress/SKILL.md) | [lossless-doc-compress](.claude/skills/lossless-doc-compress/SKILL.md) |
 
 Compression reports the preservation checks performed and their limits; it cannot certify semantic equivalence. Open Knowledge Format (OKF) is optional and applies only within an adopted or requested scope.
 
 ## Installation
+
+### Update or verify only skills
+
+Run these commands from this checkout. Add `--claude-only` or `--codex-only` to select one client.
+
+```bash
+./install.sh --check-skills
+./install.sh --skills-only
+```
+
+`--check-skills` compares the installed packages against this checkout without writing to your home directory. It fails on missing, changed or unexpected package files, different Unix executable permissions, or a missing or duplicate entry for a current package in `~/.just-works-manifest`. A record for a retired package produces a warning. The check leaves unrelated top-level skills alone.
+
+`--skills-only` backs up the selected collections by default, updates their files and ownership records, and verifies the installed files. It leaves agents, instructions, commands, settings, visibility rules and hooks alone. Updates drop records for retired packages that are already absent. Retired packages still on disk stay in the manifest until you remove them or run `./install.sh --skills-only --prune`.
+
+Skills-only backups go to `~/just-works-backups/skills-only/<timestamp>/`. The shell installer rotates them separately so frequent updates preserve full backups. When runs share a timestamp, each gets its own directory, for example `20260102_030405` and `20260102_030405-000001`. Each counts as one backup. Rotation recognizes numbered directories only if they contain the installer's `.just-works-backup` marker.
+
+Every install that copies skills checks both selected collections before writing and verifies the installed files afterwards. If a check reports an unexpected file, inspect it and move it outside the package if obsolete. For example, a previous manual import of Claude's `goal` into Codex may have left a bridge script and its configuration template in `~/.agents/skills/goal/`. Keep a backup of local edits. The installer never prunes individual files inside a skill.
+
+The installers exclude `msca-*/references/voice-profile.md` and `msca-*/references/*-context.md` from distribution and verification. Existing local copies stay in place and may be included in backups of the collection. Keep new personal materials outside the skill directories.
+
+### Full installation
 
 `install.sh` installs agents, skills, commands, rules, and settings globally to `~/.claude/`, `~/.codex/`, and `~/.agents/skills/`. Before copying, it asks whether to back up the existing destinations to `~/just-works-backups/<timestamp>/`; without a terminal it backs up without asking, and answering "n" or passing `--no-backup` turns backups off. A run that backs up keeps the newest three of these `<timestamp>` directories and deletes older ones; `--keep-backups N` changes the count, `--keep-backups 0` keeps all, and other entries in `~/just-works-backups/` are never touched. An existing `settings.json`, `config.toml`, or `hooks.json` is kept unless you pass `--replace-config`, and entries you added under names this repo doesn't ship are left in place. On each side that runs, `CLAUDE.md` and `CLAUDE-CHAT.md` (Claude) and `AGENTS.md` (Codex) are overwritten — `--skip-config` does not protect them — and so is `statusline-command.sh` unless you pass `--skip-statusline`; all are backed up when backups are on.
 
@@ -104,9 +128,9 @@ Clone the repository and run `./install.sh`, as in [Quick start](#quick-start). 
 
 `install.sh` leaves project skill directories unchanged. The former `--repos` option is rejected before installation, including with `--prune` or `--dry-run`. Remove it from saved commands and scripts. `--prune` removes obsolete installer-owned entries from global destinations; it does not clean up copies in projects. Skill-creator evaluation workspaces (`<skill>-workspace/` directories, ignored by Git) are not installed, and `--prune` removes copies that earlier runs installed.
 
-To clean up copies left by earlier installs, compare complete skill directories with the shared source, preserve local changes, and move confirmed copies to a backup outside the project's skill directories. Check that the corresponding global skill is installed before removing its project copy. Keep project-specific skills in place. This source repository retains both provider trees for distribution.
+To clean up copies left by earlier installs, compare complete skill directories with the shared source, preserve local changes, and move confirmed copies to a backup outside the project's skill directories. Check that the corresponding global skill is installed before removing its project copy. Keep project-specific skills in place. The [project links in this checkout](docs/architecture.md#module-boundaries) let Codex read the shared source directly.
 
-Most protections above apply to `install.sh` only. On Windows, `install.bat` is a separate, older script: it has no `--prune`, `--replace-config`, `--keep-backups`, or `--personal` refusal, it also installs skill-creator workspaces, and it overwrites existing config files. Like `install.sh`, it leaves entries you added in place: with backups off it deletes only the files it is about to replace, never a destination directory.
+On Windows, `install.bat` uses the local Node.js CLI for skills and requires Node.js 18 or later for that step. During a full batch install, Node backs up skills under `skills-only/` and the batch script backs up other files separately. Both `install.bat` and `node bin/cli.mjs` support `--skills-only` and `--check-skills`. Windows skips Unix executable permission checks. These installers lack `--prune`, `--replace-config`, backup rotation and the Claude `--personal` refusal. A full install with either can overwrite existing configuration files.
 
 `bootstrap.sh` (upstream's `curl | bash` one-liner) downloads `dynokostya/just-works` and runs that repository's own installer unless `JUST_WORKS_REPO` (set in `bash`'s environment) names another repository; the npm package `@dynokostya/just-works` is upstream's. By default both install upstream, not this fork — use the source checkout above.
 
@@ -130,6 +154,8 @@ Both profiles install the same `hooks.json`, a `Stop` hook that plays a sound wi
 --personal              # opinionated profile; refused for the Claude side, use with --codex-only
 --azure                 # Codex: Azure OpenAI config instead of the direct OpenAI API
 --dry-run               # preview without changes
+--skills-only           # update and verify just the selected skill collections
+--check-skills          # verify installed packages without updating them
 --skip-config           # skip settings.json, config.toml, hooks.json
 --skip-statusline       # skip statusline-command.sh
 --skip-skills-claude    # skip Claude Code skills
@@ -193,7 +219,7 @@ From the repository root, run `python3 tests/run_checks.py` in your own terminal
 ```
 .claude/
   agents/           # Claude Code agent definitions
-  skills/           # Coding and prompting standards
+  skills/           # Source packages for both clients
   commands/         # Multi-step workflows (project-docs, git-sync)
   output-styles/    # Selectable output styles (compressed)
   rules/            # Path-scoped rules that load the matching coding skill
@@ -202,7 +228,8 @@ From the repository root, run `python3 tests/run_checks.py` in your own terminal
 .codex/
   agents/           # Codex custom agent definitions (TOML)
   prompts/          # Codex slash commands (plan-reviewer, ...)
-  skills/           # Skills copied from .claude/ (a subset)
+  skills/           # Relative links for local Codex discovery
+  skill-overrides/  # Complete Codex replacements for individual packages
   config/azure/     # config.toml.default + config.toml
   hooks.json        # Lifecycle hooks (notification)
 .claude-plugin/
@@ -229,7 +256,7 @@ UPSTREAM.md         # Upstream intake log and standing decisions
 
 Add project-specific agents in `.claude/agents/` or `.codex/agents/`. Override skill defaults in your own `CLAUDE.md` or `AGENTS.md`. Extend the deny-list in `.claude/settings.json`.
 
-If you fork this: a skill you want in both providers has to be copied into both trees (Codex doesn't support `@file` references). The trees are not required to match — each carries skills the other lacks. Keep instructions model-agnostic.
+Add a shared skill once in `.claude/skills/<name>/SKILL.md`. Keep common instructions model-agnostic. Use [client-specific metadata or a complete package override](docs/architecture.md#module-boundaries) when behavior differs. Run [the skills-only update](#update-or-verify-only-skills) to refresh your global copies.
 
 ## License
 

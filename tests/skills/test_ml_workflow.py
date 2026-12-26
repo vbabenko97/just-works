@@ -1,4 +1,4 @@
-"""Package checks for the ML workflow skills: structure, links, templates, eval cases, and parity.
+"""Package checks for the ML workflow skills: structure, links, templates and eval cases.
 
 Standard library only. These checks are static; they do not show that an agent behaves as the
 evaluation cases expect.
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import re
-import sys
+import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -26,7 +26,7 @@ ML_DISCIPLINE_SKILLS = (
     "ml-provenance-and-handoff",
     "scikit-learn",
 )
-TREES = (REPO / ".claude" / "skills", REPO / ".codex" / "skills")
+SOURCE = REPO / ".claude" / "skills"
 REQUIRED_COVERAGE = {
     "template-choice-predictive",
     "template-choice-genai",
@@ -99,30 +99,11 @@ FRONTMATTER_KEYS = {
     "allowed-tools",
 }
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
-CHECKS: list[tuple[bool, str, str]] = []
 
 
 def check(ok: bool, label: str, detail: str = "") -> None:
-    CHECKS.append((ok, label, detail))
-    print(f"{'ok  ' if ok else 'FAIL'}  {label}")
-    if not ok and detail:
-        print(f"        {detail}")
-
-
-def tree(root: Path) -> dict[str, bytes]:
-    return {
-        str(path.relative_to(root)): path.read_bytes()
-        for path in sorted(root.rglob("*"))
-        if path.is_file() and path.name != ".DS_Store"
-    }
-
-
-def tree_differences(left: dict[str, bytes], right: dict[str, bytes]) -> list[str]:
-    differences = sorted(set(left) ^ set(right))
-    differences += sorted(
-        name for name in set(left) & set(right) if left[name] != right[name]
-    )
-    return differences
+    if not ok:
+        raise AssertionError(f"{label} {detail}".rstrip())
 
 
 def frontmatter(text: str) -> dict[str, str] | None:
@@ -226,7 +207,7 @@ def check_package(root: Path, name: str) -> None:
 
 
 def check_templates() -> None:
-    root = TREES[0]
+    root = SOURCE
     run = json.loads(
         (root / "ml-provenance-and-handoff" / "assets" / "run.json").read_text(
             encoding="utf-8"
@@ -262,7 +243,7 @@ def check_templates() -> None:
 def check_evals() -> set[str]:
     covered: set[str] = set()
     for name in SKILLS:
-        root = TREES[0] / name
+        root = SOURCE / name
         path = root / "evals" / "evals.json"
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
@@ -327,28 +308,6 @@ def check_evals() -> set[str]:
     return covered
 
 
-def check_parity() -> None:
-    known = {"SKILL.md": b"a", "assets/x.json": b"{}"}
-    changed = dict(known, **{"SKILL.md": b"b"})
-    extra = dict(known, **{"extra.md": b""})
-    check(
-        tree_differences(known, changed) == ["SKILL.md"]
-        and tree_differences(known, extra) == ["extra.md"],
-        "tree comparison reports a known content difference and a known extra file",
-    )
-    for name in SKILLS:
-        claude, codex = (root / name for root in TREES)
-        if not (claude.is_dir() and codex.is_dir()):
-            check(False, f"{name}: present in both provider trees")
-            continue
-        differences = tree_differences(tree(claude), tree(codex))
-        check(
-            not differences,
-            f"{name}: provider trees are identical",
-            ", ".join(differences),
-        )
-
-
 def ml_section(path: Path) -> str:
     text = path.read_text(encoding="utf-8")
     match = re.search(
@@ -380,7 +339,7 @@ def check_integration() -> None:
 
 
 def check_review_contract() -> None:
-    root = TREES[0] / "ml-system-design-review"
+    root = SOURCE / "ml-system-design-review"
     skill = (root / "SKILL.md").read_text(encoding="utf-8")
     template = (root / "references" / "output-templates.md").read_text(encoding="utf-8")
     workflow = (root / "references" / "review-workflow.md").read_text(encoding="utf-8")
@@ -414,19 +373,24 @@ def check_review_contract() -> None:
     )
 
 
-def main() -> int:
-    for root in TREES:
+class WorkflowTests(unittest.TestCase):
+    def test_packages(self) -> None:
         for name in SKILLS:
-            check_package(root / name, name)
-    check_templates()
-    check_evals()
-    check_parity()
-    check_integration()
-    check_review_contract()
-    passed = sum(ok for ok, _, _ in CHECKS)
-    print(f"\n{passed}/{len(CHECKS)} passed")
-    return 0 if passed == len(CHECKS) else 1
+            with self.subTest(skill=name):
+                check_package(SOURCE / name, name)
+
+    def test_templates(self) -> None:
+        check_templates()
+
+    def test_evals(self) -> None:
+        check_evals()
+
+    def test_integration(self) -> None:
+        check_integration()
+
+    def test_review_contract(self) -> None:
+        check_review_contract()
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    unittest.main()

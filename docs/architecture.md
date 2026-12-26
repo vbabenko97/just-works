@@ -4,9 +4,9 @@
 
 Two parallel provider directories plus distribution scaffolding:
 
-- `.claude/` — Claude Code agents, skills, rules, commands, hooks, settings, statusline, plans
-- `.codex/` — OpenAI Codex agents, prompts, skills, config, hooks, plan-reviews
-- `bin/cli.mjs` — Node.js installer; the published `npx @dynokostya/just-works` package belongs to upstream
+- `.claude/` holds shared skills and Claude Code agents, rules, commands, hooks, settings, statusline and plans.
+- `.codex/` holds Codex skill overrides, project links, agents, prompts, config, hooks and plan reviews.
+- `bin/cli.mjs` installs from the local package. Windows also uses its [skill installer](../bin/skills.mjs). The published npm package belongs to upstream.
 - `install.sh`, `install.bat` — shell installers for macOS/Linux and Windows
 - `CLAUDE.md` / `AGENTS.md` / `CLAUDE-CHAT.md` — shared behavioral guidelines at root
 - `.mcp.json` — per-project MCP server declarations (Playwright)
@@ -24,7 +24,13 @@ Two more writers take the same kind of delegated workstream for their file types
 
 The rest are task agents — `reviewer`, `test-runner`, `docs-agent`, `refactor-agent`, `cv-claim-verifier` (read-only factual review of application material) — and a personal-finance set (`personal-cfo-agent`, `risk-officer-agent`, `investment-committee-agent`, `career-capital-agent`).
 
-**Skills** (`.claude/skills/`, `.codex/skills/`) cover 84 Claude and 68 Codex packages, counted by a top-level `SKILL.md` per package. Codex shares 68 with Claude and adds `agents/openai.yaml` to `staged-docs`. The other 16 packages ship only in the Claude tree. Local evaluation workspaces do not count as skills.
+**Skills** come from [one directory](../.claude/skills/). Each client gets 84 packages. A top-level directory with a `SKILL.md` defines a package. Evaluation workspaces, Python caches, local bridge settings and logs, and personal MSCA reference files stay out of the installation.
+
+Edit shared content once. Keep client metadata with the package. For example, [Claude's frontmatter](../.claude/skills/staged-docs/SKILL.md) and [Codex's invocation policy](../.claude/skills/staged-docs/agents/openai.yaml) each require explicit invocation of `staged-docs`. When the workflow itself differs, put a complete replacement with the same name under the client's `skill-overrides/`. The installer rejects an override without a matching source package or its own `SKILL.md`. [Codex goal](../.codex/skill-overrides/goal/SKILL.md) uses native roles and excludes the [Claude bridge](../.claude/skills/goal/README.md).
+
+The 68 relative directory links under `.codex/skills/` preserve this checkout's existing discovery paths. A new global package needs no project link. Only add one when the package should also appear in this repository's Codex sessions. The installers and npm package use the source directories directly, so installation works on checkouts without symlink support.
+
+The collections cover these tasks.
 - coding standards per language
 - architecture patterns (DDD, feature-driven)
 - lifecycles and state machines (`state-modeling`)
@@ -36,7 +42,7 @@ The rest are task agents — `reviewer`, `test-runner`, `docs-agent`, `refactor-
 - data analysis (`ai-analyst-pipeline`)
 - repository cleanup (`repo-professionalizer`)
 - Blender 5.2 3D work (the `scenario-blender-expert` router and 12 `scenario-blender-*` specialists)
-- the `/goal` orchestrator (`goal`, manual-only)
+- selective delegation with `/goal` in Claude Code and `$goal` in Codex
 - manual grant drafting and review (`msca-pf-european-2026` and `msca-pf-2026-reviewer` share the [2026 rules](../.claude/skills/msca-pf-european-2026/references/official-rules-2026.md) and read applicant-specific material only from supplied sources)
 - personal finance
 - job applications (`career-application-builder`, `job-triage`, `interview-drill`)
@@ -70,11 +76,11 @@ For a code edit, the main session loads the matching coding skill and edits the 
 ## Key Patterns
 
 - **Filesystem discipline** — see the shared rules in [AGENTS.md](../AGENTS.md#filesystem-discipline) and [CLAUDE.md](../CLAUDE.md#filesystem-discipline), and the reviewer instructions for [Codex](../.codex/agents/reviewer.toml) and [Claude](../.claude/agents/reviewer.md).
-- **Dual-provider mirror** — `.claude/` (Markdown with YAML frontmatter) and `.codex/` (TOML) hold parallel copies of the shared agents and skills; Codex can't resolve `@file` references, so a skill wanted in both is copied into both trees. The trees are not required to match; see Module Boundaries for provider-specific entries.
+- **Provider-specific agents** use Markdown with YAML frontmatter in `.claude/` and TOML in `.codex/`. Agent definitions remain separate from skill distribution.
 - **Description-based selection** — the main session matches delegated work on agent `description` fields, not names. The language writers, `prompt-writer` and `diagrammer` declare delegated workstreams there; `prompt-writer` and `diagrammer` also name their file types. `reviewer` and `test-runner` state when a separate agent is warranted instead of asking to be used proactively.
 - **Code edits in the main session** — the main session loads the matching coding skill and edits directly, because a writer agent returns a summary and the detail of its work stays outside the main session's context. A language writer is for an independent workstream. Decided 2026-11-17 after Anthropic's guide on [folding subagents into the main agent loop](https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop); no evaluation was run in this repository. On 2026-12-11 the same rule was applied to `prompt-writer` and `diagrammer`, and the `reviewer` and `test-runner` descriptions were narrowed, following Anthropic's article [Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/), which reports that requiring delegation raised cost per task by about 55% on its support benchmark; again no evaluation was run here.
 - **Skill composition** — agents stack multiple skills (e.g., `react-code-writer` loads `react-coding` + `typescript-coding` + `tailwind-css-coding` + `shadcn-ui-coding` + `minimal-coding`).
-- **Global skill installation** — shared skills are copied to `~/.claude/skills` and `~/.agents/skills`. `install.sh` rejects the former `--repos` option before installation and does not scan or update project skill directories. Projects keep their own skills; the two provider trees in this repository remain distribution sources.
+- **Global skill installation** writes independent files to `~/.claude/skills` and `~/.agents/skills`. Each installer verifies the selected packages and records their top-level names in `~/.just-works-manifest`. [Skills-only installation and verification](../README.md#update-or-verify-only-skills) leave project directories and visibility settings alone. `install.sh` rejects `--repos` before installation.
 - **Permission deny-list** — the project's `.claude/settings.json` denies `Read` access to `.env`, `*.pem`, `*.key`, credentials, cloud configs, SSH keys, Terraform state, and DB files. The global install template, `settings.json.default`, has an empty deny-list.
 - **Evidence-based documentation** — `project-docs` verifies implementation claims against inspected code, configuration, or runtime interfaces; relevant passing checks corroborate those claims. Intent claims require approved sources. Unsupported claims are omitted or marked as open questions. Requested complete coverage requires reconciling capabilities against substantive documentation, beyond checking links.
 - **Personal vs default configs** — `install.sh` uses minimal `.default` configs and keeps existing configs unless `--replace-config` is passed. It refuses `--personal` for Claude before installing anything; `--personal --codex-only` selects the opinionated Codex config. The older `install.bat` and `bin/cli.mjs` have separate behavior; see the [installation guidance](../README.md#installation) before choosing an installer.

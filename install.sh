@@ -6,7 +6,7 @@ CLAUDE_HOME="${HOME}/.claude"
 CODEX_HOME="${HOME}/.codex"
 AGENTS_HOME="${HOME}/.agents"
 TIMESTAMP="$(date +%Y%m%d_%H%M%S)"
-BACKUP_DIR="${HOME}/just-works-backups/${TIMESTAMP}"
+BACKUP_ROOT="${HOME}/just-works-backups"
 
 # Flags
 PERSONAL=false
@@ -18,6 +18,8 @@ SKIP_CONFIG=false
 SKIP_STATUSLINE=false
 SKIP_SKILLS_CLAUDE=false
 SKIP_SKILLS_CODEX=false
+SKILLS_ONLY=false
+CHECK_SKILLS=false
 DO_BACKUP=true
 KEEP_BACKUPS=3
 PRUNE=false
@@ -28,9 +30,11 @@ REPLACE_CONFIG=false
 # from the source" from "the user put this here". Entries never recorded are
 # never deleted.
 MANIFEST_FILE="${HOME}/.just-works-manifest"
-MANIFEST_NEW="$(mktemp)"
-MANIFEST_DESTS="$(mktemp)"
-trap 'rm -f "$MANIFEST_NEW" "$MANIFEST_DESTS"' EXIT
+WORK="$(mktemp -d)"
+trap 'rm -rf "${WORK:?}"' EXIT
+MANIFEST_NEW="$WORK/new"
+MANIFEST_DESTS="$WORK/destinations"
+: > "$MANIFEST_NEW"
 
 # Colors
 if [[ -t 1 ]]; then
@@ -64,13 +68,14 @@ Options:
   --skip-statusline  Skip installing statusline-command.sh
   --skip-skills-claude  Skip installing Claude Code skills
   --skip-skills-codex   Skip installing Codex skills
+  --skills-only   Install and verify only skills for the selected clients
+  --check-skills  Verify installed skills without changing them
   --claude-only   Install only Claude Code files (~/.claude/)
   --codex-only    Install only Codex files (~/.codex/, ~/.agents/)
   --dry-run       Show what would be installed without making changes
   --no-backup     Skip backup prompt, disable backups (for CI/non-interactive)
-  --keep-backups N  Keep the newest N backups this installer made in
-                  ~/just-works-backups/ (default 3; 0 keeps all). Only its
-                  <timestamp> directories are removed; other entries are kept.
+  --keep-backups N  Keep the newest N backups (default 3, 0 keeps all).
+                  Full and skills-only backups rotate separately.
   --prune         Delete entries that a previous run of this installer placed
                   in the destination and that no longer exist in the source
                   (tracked in ~/.just-works-manifest). Entries the installer
@@ -120,6 +125,8 @@ while [[ $# -gt 0 ]]; do
         --skip-statusline) SKIP_STATUSLINE=true; shift ;;
         --skip-skills-claude) SKIP_SKILLS_CLAUDE=true; shift ;;
         --skip-skills-codex)  SKIP_SKILLS_CODEX=true; shift ;;
+        --skills-only) SKILLS_ONLY=true; shift ;;
+        --check-skills) CHECK_SKILLS=true; SKILLS_ONLY=true; shift ;;
         --no-backup)   DO_BACKUP=false; shift ;;
         --keep-backups)
             if [[ ! "${2:-}" =~ ^[0-9]+$ ]]; then
@@ -136,7 +143,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         --replace-config) REPLACE_CONFIG=true; shift ;;
         -h|--help)     usage ;;
-        *) error "Unknown option: $1"; usage ;;
+        *) error "Unknown option: $1"; exit 1 ;;
     esac
 done
 
@@ -144,6 +151,16 @@ if $CLAUDE_ONLY && $CODEX_ONLY; then
     error "--claude-only and --codex-only are mutually exclusive"
     exit 1
 fi
+if $SKILLS_ONLY && { $CODEX_ONLY || $SKIP_SKILLS_CLAUDE; } && { $CLAUDE_ONLY || $SKIP_SKILLS_CODEX; }; then
+    error "No skills selected"
+    exit 1
+fi
+if $CHECK_SKILLS && $PRUNE; then
+    error "--check-skills cannot prune"
+    exit 1
+fi
+if $SKILLS_ONLY; then BACKUP_ROOT="$BACKUP_ROOT/skills-only"; fi
+BACKUP_DIR=""
 
 # --- Personal profile precondition (Claude side) ---
 # `--personal` installs this repository's .claude/settings.json as the user's own,
@@ -210,7 +227,7 @@ is_install_excluded() { [[ "$2" == *-workspace && -d "$1/$2" ]]; }
 # copy_dir takes a full copy (backups); install_copy skips excluded entries.
 if command -v rsync &>/dev/null; then
     copy_dir() { rsync -a "$1/" "$2/"; }
-    install_copy() { rsync -a --exclude='/*-workspace/' "$1/" "$2/"; }
+    install_copy() { rsync -ac --exclude='/*-workspace/' "$1/" "$2/"; }
 else
     warn "rsync not found — falling back to cp (existing files may be overwritten)"
     copy_dir() { cp -r "$1/." "$2/"; }
@@ -219,7 +236,7 @@ else
         for entry in "$1"/* "$1"/.[!.]*; do
             [[ -e "$entry" ]] || continue
             is_install_excluded "$1" "${entry##*/}" && continue
-            cp -r "$entry" "$2/"
+            cp -pR "$entry" "$2/"
         done
     }
 fi
@@ -228,7 +245,7 @@ echo -e "${BOLD}just-works installer${NC}"
 echo ""
 
 # --- Interactive: backup prompt ---
-if ! $DRY_RUN && $DO_BACKUP; then
+if ! $DRY_RUN && ! $CHECK_SKILLS && $DO_BACKUP; then
     if [[ -t 0 ]]; then
         read -rp "Do you want to create backups? (Y/n) " answer
         case "${answer:-Y}" in
@@ -242,10 +259,37 @@ if ! $DRY_RUN && $DO_BACKUP; then
     echo ""
 fi
 
-# Backup a file or directory to ~/just-works-backups/<datetime>/
+# Reserve one directory per run. Rotation may already have removed the first
+# backup in this second, so continue after the highest remaining suffix.
+reserve_backup_dir() {
+    local base="$BACKUP_ROOT/$TIMESTAMP" path n=0
+    mkdir -p "$BACKUP_ROOT"
+    for path in "$base"-??????; do
+        if [[ -f "$path/.just-works-backup" && "$path" =~ -([0-9]{6})$ ]]; then
+            n=$((10#${BASH_REMATCH[1]} + 1))
+        fi
+    done
+    while :; do
+        BACKUP_DIR="$base"
+        if (( n )); then printf -v BACKUP_DIR '%s-%06d' "$base" "$n"; fi
+        if mkdir -m 700 "$BACKUP_DIR" 2>/dev/null; then
+            if (( n )); then : > "$BACKUP_DIR/.just-works-backup"; fi
+            return 0
+        fi
+        if [[ ! -e "$BACKUP_DIR" && ! -L "$BACKUP_DIR" ]]; then
+            error "Cannot create backup directory: $BACKUP_DIR"
+            return 1
+        fi
+        n=$((n + 1))
+    done
+}
+
 backup_target() {
     local target="$1"
     [[ -e "$target" ]] || return 0
+    if [[ -z "$BACKUP_DIR" ]]; then
+        if $DRY_RUN; then BACKUP_DIR="$BACKUP_ROOT/$TIMESTAMP"; else reserve_backup_dir; fi
+    fi
     local rel_path="${target#"$HOME"/}"
     local backup_path="${BACKUP_DIR}/${rel_path}"
     if $DRY_RUN; then
@@ -298,43 +342,47 @@ install_dir() {
     # Split destination extras into ours-but-stale (in the manifest, gone from
     # the source) and user-owned (never shipped by us). Only the former is ever
     # a prune candidate.
-    local owned="" stale="" extras="" entry
+    local owned="" entry path
+    local stale=() extras=()
     if [[ -f "$MANIFEST_FILE" ]]; then
         owned="$(awk -v d="${dest}/" 'index($0, d) == 1 { print substr($0, length(d) + 1) }' "$MANIFEST_FILE")"
     fi
     if [[ -d "$dest" ]]; then
-        while IFS= read -r entry; do
-            [[ -n "$entry" ]] || continue
+        for path in "$dest"/*; do
+            [[ -e "$path" || -L "$path" ]] || continue
+            entry="${path##*/}"
             [[ -e "${src}/${entry}" ]] && ! is_install_excluded "$src" "$entry" && continue
-            if printf '%s\n' "$owned" | grep -Fxq "$entry"; then
-                stale="${stale}${entry} "
+            if printf '%s\n' "$owned" | grep -Fxq -- "$entry"; then
+                stale+=("$entry")
             else
-                extras="${extras}${entry} "
+                extras+=("$entry")
             fi
-        done < <(ls "$dest" 2>/dev/null)
+        done
     fi
-    [[ -n "$extras" ]] && warn "Not managed by this installer, kept in ${dest}: ${extras}"
-    if [[ -n "$stale" ]]; then
+    if (( ${#extras[@]} )); then
+        warn "Not managed by this installer, kept in ${dest}: ${extras[*]}"
+    fi
+    if (( ${#stale[@]} )); then
         if ! $PRUNE; then
-            warn "Stale (installed by a previous run, gone from source; use --prune) in ${dest}: ${stale}"
+            warn "Stale (installed by a previous run, gone from source; use --prune) in ${dest}: ${stale[*]}"
         elif $DRY_RUN; then
-            warn "Would prune from ${dest}: ${stale}"
+            warn "Would prune from ${dest}: ${stale[*]}"
         fi
     fi
 
     prepare_target "$dest"
 
     # Prune after the backup so removed entries are still recoverable.
-    if $PRUNE && ! $DRY_RUN && [[ -n "$stale" ]]; then
-        for entry in $stale; do
+    if $PRUNE && ! $DRY_RUN && (( ${#stale[@]} )); then
+        for entry in "${stale[@]}"; do
             rm -rf "${dest:?}/${entry}"
         done
-        warn "Pruned from ${dest}: ${stale}"
+        warn "Pruned from ${dest}: ${stale[*]}"
     fi
     # Ownership of a stale entry lasts until it is pruned, so a later --prune run
     # can still remove what an earlier run without --prune only reported.
-    if ! $PRUNE && [[ -n "$stale" ]]; then
-        for entry in $stale; do
+    if ! $PRUNE && (( ${#stale[@]} )); then
+        for entry in "${stale[@]}"; do
             echo "${dest}/${entry}" >> "$MANIFEST_NEW"
         done
     fi
@@ -349,11 +397,133 @@ install_dir() {
 
     # Claim ownership of everything we ship, whether or not this run is dry:
     # only a real run rewrites the manifest (guarded at the end of the script).
-    while IFS= read -r entry; do
-        [[ -n "$entry" ]] || continue
+    for path in "$src"/*; do
+        [[ -e "$path" || -L "$path" ]] || continue
+        entry="${path##*/}"
         is_install_excluded "$src" "$entry" && continue
         echo "${dest}/${entry}" >> "$MANIFEST_NEW"
-    done < <(ls "$src" 2>/dev/null)
+    done
+}
+
+# A provider override replaces the entire package. Mixing files would, for
+# example, ship Claude's Codex CLI bridge with the native Codex goal skill.
+prepare_skills() {
+    local client="$1" dest="$2" src="$SCRIPT_DIR/.claude/skills"
+    local overrides="$SCRIPT_DIR/.$client/skill-overrides" stage="$WORK/$client"
+    local path name base rel target
+    local packages=() existing=()
+    if [[ ! -d "$src" ]] && ! $SKILLS_ONLY; then
+        warn "Source not found, skipping: $src"
+        return
+    fi
+    for path in "$overrides"/*; do
+        [[ -e "$path" || -L "$path" ]] || continue
+        name="${path##*/}"
+        if [[ ! -f "$src/$name/SKILL.md" || ! -f "$path/SKILL.md" || -L "$path" ]]; then
+            error "Invalid skill override: $path"
+            return 1
+        fi
+    done
+    for path in "$src"/*; do
+        [[ -f "$path/SKILL.md" ]] || continue
+        name="${path##*/}"
+        is_install_excluded "$src" "$name" && continue
+        base="$src"
+        if [[ -d "$overrides/$name" ]]; then base="$overrides"; fi
+        # A leading dash would be interpreted as a tar option.
+        if [[ "$name" == -* || "$name" == *$'\n'* ]]; then
+            error "Invalid skill directory: $path"
+            return 1
+        fi
+        packages+=(-C "$base" "$name")
+        if [[ -d "$dest/$name" ]]; then existing+=("$dest/$name"); fi
+    done
+    if (( ! ${#packages[@]} )); then
+        error "No skills in $src"
+        return 1
+    fi
+
+    # Build outside the checkout. The project discovery links are never inputs.
+    mkdir "$stage"
+    COPYFILE_DISABLE=1 tar -cf - --exclude=.DS_Store --exclude=__pycache__ \
+        --exclude='*.py[co]' --exclude=goal/.gitignore --exclude=goal/router.local.json --exclude=goal/logs \
+        --exclude='msca-*/references/*-context.md' --exclude='msca-*/references/voice-profile.md' \
+        "${packages[@]}" | tar -xf - -C "$stage"
+    find "$stage" -print0 > "$stage.paths"
+    while IFS= read -r -d '' path; do
+        rel="${path#"$stage"}"
+        target="$dest$rel"
+        if [[ -L "$path" || -L "$target" || ( ! -f "$path" && ! -d "$path" ) ||
+              ( -e "$target" && -d "$path" && ! -d "$target" ) ||
+              ( -f "$path" && -e "$target" && ! -f "$target" ) ]]; then
+            error "Unsafe skill path or type mismatch: $target"
+            return 1
+        fi
+    done < "$stage.paths"
+
+    # Keep local additions intact. Stop before updating either collection if
+    # a shipped package still contains unrecognized files such as old scripts.
+    (( ${#existing[@]} )) || return 0
+    find "${existing[@]}" -name __pycache__ -prune -o \
+        -path "$dest/goal/logs" -prune -o ! -type d -print0 > "$WORK/installed"
+    while IFS= read -r -d '' path; do
+        rel="${path#"$dest"/}"
+        case "$rel" in */.DS_Store|*.py[co]|goal/.gitignore|goal/router.local.json) continue ;; esac
+        if [[ "$rel" =~ ^msca-[^/]+/references/([^/]*-context|voice-profile)\.md$ ]]; then continue; fi
+        if [[ ! -f "$stage/$rel" ]]; then
+            error "Unexpected skill file (kept): $path"
+            return 1
+        fi
+    done < "$WORK/installed"
+}
+
+install_skills() {
+    local client="$1" dest="$2" stage="$WORK/$1" path target failed=false count=0
+    local installed=()
+    [[ -d "$stage" ]] || return 0
+    if ! $CHECK_SKILLS; then
+        install_dir "$stage" "$dest" "$client skills"
+        if $DRY_RUN; then return; fi
+    fi
+
+    while IFS= read -r -d '' path; do
+        [[ -f "$path" ]] || continue
+        target="$dest/${path#"$stage"/}"
+        if [[ ! -f "$target" ]]; then
+            error "Missing: $target"
+            failed=true
+        elif ! cmp -s "$path" "$target"; then
+            error "Content differs: $target"
+            failed=true
+        elif [[ -x "$path" && ! -x "$target" || ! -x "$path" && -x "$target" ]]; then
+            error "Executable flag differs: $target"
+            failed=true
+        fi
+        count=$((count + 1))
+    done < "$stage.paths"
+    for path in "$stage"/*; do installed+=("$dest/${path##*/}"); done
+    if $CHECK_SKILLS; then
+        # Without a record, a manually copied skill can look current forever.
+        # Retired packages remain recorded for a later --prune.
+        printf '%s\n' "${installed[@]}" > "$WORK/expected"
+        if [[ ! -f "$MANIFEST_FILE" ]] || ! awk -v prefix="$dest/" '
+            NR == FNR { current[$0] = 0; next }
+            $0 in current { current[$0]++; next }
+            index($0, prefix) == 1 { print "[!] Stale skill record: " $0 }
+            END {
+                for (path in current) if (current[path] != 1) {
+                    print "[!] Expected one ownership record for " path ", found " current[path]
+                    failed = 1
+                }
+                if (failed) exit 1
+            }
+        ' "$WORK/expected" "$MANIFEST_FILE"; then
+            error "Skill ownership differs for $dest in $MANIFEST_FILE"
+            failed=true
+        fi
+    fi
+    if $failed; then return 1; fi
+    info "Verified $client skills: ${#installed[@]} packages, $count files"
 }
 
 # Config files are kept once they exist: live configs accumulate machine-local
@@ -384,24 +554,25 @@ install_file() {
     fi
 }
 
-# Each backup is a full copy of every destination, tens of MB per run. Keep the
-# newest KEEP_BACKUPS of the <timestamp> directories this script creates; other
-# entries in ~/just-works-backups/ belong to the user and are never touched.
+# Rotate timestamp directories only within the selected backup root.
 prune_backups() {
-    local root="${HOME}/just-works-backups" keep="$KEEP_BACKUPS" path name excess old
+    local root="$BACKUP_ROOT" keep="$KEEP_BACKUPS" path name excess old
     local names=()
     (( keep > 0 )) || return 0
     [[ -d "$root" ]] || return 0
     for path in "$root"/*; do
         name="${path##*/}"
-        if [[ -d "$path" && "$name" =~ ^[0-9]{8}_[0-9]{6}$ ]]; then
+        [[ -d "$path" && ! -L "$path" ]] || continue
+        if ! $DRY_RUN && [[ "$path" == "$BACKUP_DIR" ]]; then continue; fi
+        # Legacy backups use a bare timestamp. A numeric suffix alone cannot
+        # establish ownership of an existing directory.
+        if [[ "$name" =~ ^[0-9]{8}_[0-9]{6}$ ||
+              ( "$name" =~ ^[0-9]{8}_[0-9]{6}-[0-9]{6}$ && -f "$path/.just-works-backup" ) ]]; then
             names+=("$name")
         fi
     done
-    # A dry run makes no backup of its own; the real run would add one.
-    if $DRY_RUN; then
-        keep=$((keep - 1))
-    fi
+    # Reserve one slot for this run, even if the system clock moved backwards.
+    keep=$((keep - 1))
     excess=$(( ${#names[@]} - keep ))
     (( excess > 0 )) || return 0
     old="${names[*]:0:excess}"
@@ -415,15 +586,21 @@ prune_backups() {
     warn "Removed old installer backups (kept the newest ${KEEP_BACKUPS}): ${old}"
 }
 
+# Check both selected collections before changing either one.
+if ! $CODEX_ONLY && ! $SKIP_SKILLS_CLAUDE; then
+    prepare_skills claude "$CLAUDE_HOME/skills"
+fi
+if ! $CLAUDE_ONLY && ! $SKIP_SKILLS_CODEX; then
+    prepare_skills codex "$AGENTS_HOME/skills"
+fi
+install_skills claude "$CLAUDE_HOME/skills"
+install_skills codex "$AGENTS_HOME/skills"
+if $CHECK_SKILLS; then exit 0; fi
+
 # --- Claude Code ---
-if ! $CODEX_ONLY; then
+if ! $CODEX_ONLY && ! $SKILLS_ONLY; then
     echo -e "${BOLD}Claude Code${NC}"
     install_dir  "${SCRIPT_DIR}/.claude/agents"   "${CLAUDE_HOME}/agents"   "agents"
-    if ! $SKIP_SKILLS_CLAUDE; then
-        install_dir  "${SCRIPT_DIR}/.claude/skills"    "${CLAUDE_HOME}/skills"   "skills"
-    else
-        info "Skipping Claude skills (--skip-skills-claude)"
-    fi
     install_dir  "${SCRIPT_DIR}/.claude/commands"  "${CLAUDE_HOME}/commands" "commands"
     install_dir  "${SCRIPT_DIR}/.claude/output-styles"  "${CLAUDE_HOME}/output-styles" "output-styles"
     install_dir  "${SCRIPT_DIR}/.claude/rules"     "${CLAUDE_HOME}/rules"    "rules"
@@ -452,16 +629,10 @@ if ! $CODEX_ONLY; then
 fi
 
 # --- Codex ---
-if ! $CLAUDE_ONLY; then
+if ! $CLAUDE_ONLY && ! $SKILLS_ONLY; then
     echo -e "${BOLD}Codex${NC}"
     install_dir  "${SCRIPT_DIR}/.codex/agents"   "${CODEX_HOME}/agents"   "agents"
     install_dir  "${SCRIPT_DIR}/.codex/prompts"  "${CODEX_HOME}/prompts"  "prompts"
-
-    if ! $SKIP_SKILLS_CODEX; then
-        install_dir  "${SCRIPT_DIR}/.codex/skills"   "${AGENTS_HOME}/skills"  "skills (-> ~/.agents/)"
-    else
-        info "Skipping Codex skills (--skip-skills-codex)"
-    fi
 
     if ! $SKIP_CONFIG; then
         if $AZURE; then
@@ -501,10 +672,11 @@ if ! $DRY_RUN && [[ -s "$MANIFEST_DESTS" ]]; then
                 "$MANIFEST_DESTS" "$MANIFEST_FILE"
         fi
         cat "$MANIFEST_NEW"
-    } | sort -u > "${MANIFEST_FILE}.tmp" && mv "${MANIFEST_FILE}.tmp" "$MANIFEST_FILE"
+    } | sort -u > "${MANIFEST_FILE}.tmp"
+    mv "${MANIFEST_FILE}.tmp" "$MANIFEST_FILE"
 fi
 
-if $DO_BACKUP; then
+if $DO_BACKUP && [[ -n "$BACKUP_DIR" ]]; then
     prune_backups
 fi
 
@@ -513,13 +685,13 @@ if $DRY_RUN; then
     echo -e "${YELLOW}Dry run complete — no files were modified.${NC}"
 else
     echo -e "${GREEN}Done.${NC}"
-    if $DO_BACKUP; then
+    if [[ -n "$BACKUP_DIR" ]]; then
         echo "  Backups:     ${BACKUP_DIR}/"
     fi
-    if ! $CODEX_ONLY; then
+    if ! $SKILLS_ONLY && ! $CODEX_ONLY; then
         echo "  Claude Code: ${CLAUDE_HOME}/"
     fi
-    if ! $CLAUDE_ONLY; then
+    if ! $SKILLS_ONLY && ! $CLAUDE_ONLY; then
         echo "  Codex:       ${CODEX_HOME}/"
         echo "  Skills:      ${AGENTS_HOME}/skills/"
     fi

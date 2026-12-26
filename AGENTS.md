@@ -98,7 +98,7 @@ Explore relevant code before implementation. Delegate broad independent investig
 
 ## Skills
 
-**Check skills before implementation tasks.** Skills are discovered at `.codex/skills/` (project-level) and `~/.codex/skills/` (global, `$CODEX_HOME/skills`). Each skill has a `SKILL.md` with a name, description, and behavioral rules.
+**Check skills before implementation tasks.** Use the skills exposed by the current client. Project skills can live in `.agents/skills/` or `.codex/skills/`. Global skills include `~/.agents/skills/` and `$CODEX_HOME/skills/` (usually `~/.codex/skills/`). Each skill has a `SKILL.md` with a name, description, and behavioral rules.
 
 Read each skill's description to identify the file extensions and task types it covers. Apply skills whose actual scope matches the task and files being edited; multiple skills may apply. Avoid triggering unrelated workflows from superficial keyword matches.
 

@@ -6,11 +6,6 @@ set "CLAUDE_HOME=%USERPROFILE%\.claude"
 set "CODEX_HOME=%USERPROFILE%\.codex"
 set "AGENTS_HOME=%USERPROFILE%\.agents"
 
-:: Timestamp for backups
-for /f "tokens=2 delims==" %%I in ('wmic os get localdatetime /value') do set "DT=%%I"
-set "TIMESTAMP=%DT:~0,8%_%DT:~8,6%"
-set "BACKUP_DIR=%USERPROFILE%\just-works-backups\%TIMESTAMP%"
-
 :: Flags
 set "PERSONAL=0"
 set "AZURE=0"
@@ -21,6 +16,8 @@ set "SKIP_CONFIG=0"
 set "SKIP_STATUSLINE=0"
 set "SKIP_SKILLS_CLAUDE=0"
 set "SKIP_SKILLS_CODEX=0"
+set "SKILLS_ONLY=0"
+set "CHECK_SKILLS=0"
 set "DO_BACKUP=1"
 
 :: Parse arguments
@@ -35,6 +32,8 @@ if /i "%~1"=="--skip-config"     ( set "SKIP_CONFIG=1"     & shift & goto :parse
 if /i "%~1"=="--skip-statusline" ( set "SKIP_STATUSLINE=1" & shift & goto :parse_args )
 if /i "%~1"=="--skip-skills-claude" ( set "SKIP_SKILLS_CLAUDE=1" & shift & goto :parse_args )
 if /i "%~1"=="--skip-skills-codex"  ( set "SKIP_SKILLS_CODEX=1"  & shift & goto :parse_args )
+if /i "%~1"=="--skills-only" ( set "SKILLS_ONLY=1" & shift & goto :parse_args )
+if /i "%~1"=="--check-skills" ( set "CHECK_SKILLS=1" & set "SKILLS_ONLY=1" & shift & goto :parse_args )
 if /i "%~1"=="--no-backup"   ( set "DO_BACKUP=0"   & shift & goto :parse_args )
 if /i "%~1"=="-h"            goto :usage
 if /i "%~1"=="--help"        goto :usage
@@ -46,16 +45,41 @@ if "%CLAUDE_ONLY%"=="1" if "%CODEX_ONLY%"=="1" (
     echo [x] --claude-only and --codex-only are mutually exclusive
     exit /b 1
 )
+if "%CLAUDE_ONLY%"=="1" set "SKIP_SKILLS_CODEX=1"
+if "%CODEX_ONLY%"=="1" set "SKIP_SKILLS_CLAUDE=1"
+if "%SKIP_SKILLS_CLAUDE%%SKIP_SKILLS_CODEX%"=="11" if "%SKILLS_ONLY%"=="1" (
+    echo [x] No skills selected
+    exit /b 1
+)
 
 echo just-works installer
 echo.
 
 :: --- Interactive: backup prompt ---
-if not "%DRY_RUN%"=="1" (
+if "%DO_BACKUP%"=="1" if "%DRY_RUN%%CHECK_SKILLS%"=="00" (
     set /p "ANSWER=Do you want to create backups? (Y/n) "
     if /i "!ANSWER!"=="n" ( set "DO_BACKUP=0" )
     if /i "!ANSWER!"=="no" ( set "DO_BACKUP=0" )
     echo.
+)
+
+:: Use the same package selection, backups and checks as the local Node CLI.
+if not "%SKIP_SKILLS_CLAUDE%%SKIP_SKILLS_CODEX%"=="11" (
+    set "SKILL_ARGS=--skills-only"
+    if "%CHECK_SKILLS%"=="1" set "SKILL_ARGS=--check-skills"
+    if "%SKIP_SKILLS_CLAUDE%"=="1" set "SKILL_ARGS=!SKILL_ARGS! --codex-only"
+    if "%SKIP_SKILLS_CODEX%"=="1" set "SKILL_ARGS=!SKILL_ARGS! --claude-only"
+    if "%DRY_RUN%"=="1" set "SKILL_ARGS=!SKILL_ARGS! --dry-run"
+    if "%DO_BACKUP%"=="0" set "SKILL_ARGS=!SKILL_ARGS! --no-backup"
+    node "%SCRIPT_DIR%bin\cli.mjs" !SKILL_ARGS! <nul
+    if errorlevel 1 exit /b 1
+)
+if "%SKILLS_ONLY%"=="1" exit /b 0
+
+:: Node handles skill backups. Reserve a separate directory for the other files.
+if "%DO_BACKUP%"=="1" (
+    call :reserve_backup
+    if errorlevel 1 exit /b 1
 )
 
 :: --- Claude Code ---
@@ -63,11 +87,6 @@ if "%CODEX_ONLY%"=="1" goto :codex
 
 echo Claude Code
 call :install_dir "%SCRIPT_DIR%.claude\agents"   "%CLAUDE_HOME%\agents"   "agents"
-if "%SKIP_SKILLS_CLAUDE%"=="1" (
-    echo [+] Skipping Claude skills (--skip-skills-claude)
-) else (
-    call :install_dir "%SCRIPT_DIR%.claude\skills"    "%CLAUDE_HOME%\skills"   "skills"
-)
 call :install_dir "%SCRIPT_DIR%.claude\commands"  "%CLAUDE_HOME%\commands" "commands"
 call :install_dir "%SCRIPT_DIR%.claude\output-styles"  "%CLAUDE_HOME%\output-styles" "output-styles"
 call :install_dir "%SCRIPT_DIR%.claude\rules"     "%CLAUDE_HOME%\rules"    "rules"
@@ -97,11 +116,6 @@ if "%CLAUDE_ONLY%"=="1" goto :summary
 echo Codex
 call :install_dir  "%SCRIPT_DIR%.codex\agents"  "%CODEX_HOME%\agents"  "agents"
 call :install_dir  "%SCRIPT_DIR%.codex\prompts" "%CODEX_HOME%\prompts" "prompts"
-if "%SKIP_SKILLS_CODEX%"=="1" (
-    echo [+] Skipping Codex skills (--skip-skills-codex)
-) else (
-    call :install_dir  "%SCRIPT_DIR%.codex\skills"  "%AGENTS_HOME%\skills"  "skills (-> ~/.agents/)"
-)
 
 if "%SKIP_CONFIG%"=="1" (
     echo [+] Skipping config.toml and hooks.json (--skip-config)
@@ -145,6 +159,28 @@ exit /b 0
 :: ============================================================
 :: Functions
 :: ============================================================
+
+:reserve_backup
+set "TIMESTAMP=backup"
+for /f %%I in ('powershell.exe -NoProfile -NonInteractive -Command "Get-Date -Format yyyyMMdd_HHmmss" 2^>nul') do set "TIMESTAMP=%%I"
+set "BACKUP_BASE=%USERPROFILE%\just-works-backups\%TIMESTAMP%"
+set "BACKUP_DIR=%BACKUP_BASE%"
+if "%DRY_RUN%"=="1" exit /b 0
+set /a "SEQ=0"
+:reserve_next
+mkdir "%BACKUP_DIR%" 2>nul && (
+    if %SEQ% GTR 0 type nul > "%BACKUP_DIR%\.just-works-backup"
+    exit /b 0
+)
+if not exist "%BACKUP_DIR%" (
+    echo [x] Cannot create backup directory "%BACKUP_DIR%" 1>&2
+    exit /b 1
+)
+if %SEQ% GEQ 999999 exit /b 1
+set /a "SEQ+=1"
+set "SUFFIX=000000%SEQ%"
+set "BACKUP_DIR=%BACKUP_BASE%-%SUFFIX:~-6%"
+goto :reserve_next
 
 :prepare_target
 :: %~1 = target path (file or dir)
@@ -240,6 +276,8 @@ echo   --skip-config      Skip installing settings/config files
 echo   --skip-statusline  Skip installing statusline-command.sh
 echo   --skip-skills-claude  Skip installing Claude Code skills
 echo   --skip-skills-codex   Skip installing Codex skills
+echo   --skills-only   Install and verify only skills ^(requires Node.js 18+^)
+echo   --check-skills  Verify installed skills without changes
 echo   --claude-only   Install only Claude Code files
 echo   --codex-only    Install only Codex files
 echo   --dry-run       Show what would be installed without making changes

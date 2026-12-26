@@ -1,6 +1,5 @@
-#!/usr/bin/env python3
 """Package checks for the sql-assistant skill: frontmatter, reference reachability, dialect
-coverage, evaluation cases, provider parity, and installation into a temporary home.
+coverage and evaluation cases. The installer tests cover both global collections.
 
 Standard library only. These checks are static; they do not show that an agent behaves as the
 evaluation cases expect, and they do not run SQL against any database.
@@ -8,19 +7,14 @@ evaluation cases expect, and they do not run SQL against any database.
 
 from __future__ import annotations
 
-from collections import deque
 import json
-import os
-from pathlib import Path
 import re
-import shutil
-import subprocess
-import sys
-import tempfile
+import unittest
+from collections import deque
+from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 NAME = "sql-assistant"
-TREES = (REPO / ".claude" / "skills" / NAME, REPO / ".codex" / "skills" / NAME)
 SHARED = (
     "universal-correctness.md",
     "safety-and-execution.md",
@@ -89,30 +83,11 @@ FRONTMATTER_KEYS = {
     "allowed-tools",
 }
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
-CHECKS: list[tuple[bool, str, str]] = []
 
 
 def check(ok: bool, label: str, detail: str = "") -> None:
-    CHECKS.append((ok, label, detail))
-    print(f"{'ok  ' if ok else 'FAIL'}  {label}")
-    if not ok and detail:
-        print(f"        {detail}")
-
-
-def tree(root: Path) -> dict[str, bytes]:
-    return {
-        str(path.relative_to(root)): path.read_bytes()
-        for path in sorted(root.rglob("*"))
-        if path.is_file()
-    }
-
-
-def tree_differences(left: dict[str, bytes], right: dict[str, bytes]) -> list[str]:
-    differences = sorted(set(left) ^ set(right))
-    differences += sorted(
-        name for name in set(left) & set(right) if left[name] != right[name]
-    )
-    return differences
+    if not ok:
+        raise AssertionError(f"{label} {detail}".rstrip())
 
 
 def frontmatter(text: str) -> dict[str, str] | None:
@@ -362,77 +337,14 @@ def check_evals(root: Path) -> None:
     )
 
 
-def check_parity() -> None:
-    known = {"SKILL.md": b"a", "references/x.md": b"x"}
-    check(
-        tree_differences(known, dict(known, **{"SKILL.md": b"b"})) == ["SKILL.md"]
-        and tree_differences(known, dict(known, **{"extra.md": b""})) == ["extra.md"],
-        "tree comparison reports a known content difference and a known extra file",
-    )
-    claude, codex = TREES
-    if not (claude.is_dir() and codex.is_dir()):
-        check(False, "package is present in both provider trees")
-        return
-    differences = tree_differences(tree(claude), tree(codex))
-    check(not differences, "provider trees are identical", ", ".join(differences))
-
-
-def check_install() -> None:
-    home = Path(tempfile.mkdtemp(prefix="jw-sql-assistant-"))
-    try:
-        environment = dict(os.environ, HOME=str(home))
-        proc = subprocess.run(
-            [
-                "bash",
-                str(REPO / "install.sh"),
-                "--no-backup",
-                "--skip-config",
-                "--skip-statusline",
-            ],
-            capture_output=True,
-            text=True,
-            input="",
-            timeout=120,
-            env=environment,
-        )
-        check(
-            proc.returncode == 0,
-            "installer exits 0 in a temporary home",
-            proc.stderr[-300:],
-        )
-        for source, installed in (
-            (TREES[0], home / ".claude" / "skills" / NAME),
-            (TREES[1], home / ".agents" / "skills" / NAME),
-        ):
-            differences = (
-                tree_differences(tree(source), tree(installed))
-                if installed.is_dir()
-                else ["<missing>"]
-            )
-            check(
-                not differences,
-                f"installed {installed.relative_to(home)} matches {source.relative_to(REPO)}",
-                ", ".join(differences),
-            )
-    finally:
-        shutil.rmtree(home, ignore_errors=True)
-
-
-def main() -> int:
-    root = TREES[0]
-    if not (root / "SKILL.md").is_file():
-        check(False, "SKILL.md exists")
-    else:
-        check_skill_md(root)
-        check_links(root)
-        check_overlays(root)
-        check_evals(root)
-    check_parity()
-    check_install()
-    passed = sum(ok for ok, _, _ in CHECKS)
-    print(f"\n{passed}/{len(CHECKS)} passed")
-    return 0 if passed == len(CHECKS) else 1
+class SqlAssistantTests(unittest.TestCase):
+    def test_package(self) -> None:
+        root = REPO / ".claude" / "skills" / NAME
+        self.assertTrue((root / "SKILL.md").is_file())
+        for check_package in (check_skill_md, check_links, check_overlays, check_evals):
+            with self.subTest(check=check_package.__name__):
+                check_package(root)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    unittest.main()

@@ -9,28 +9,17 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
-import sys
+import unittest
 from contextlib import closing
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-SKILL = "state-modeling"
-CLAUDE = REPO / ".claude" / "skills" / SKILL
-CODEX = REPO / ".codex" / "skills" / SKILL
-CHECKS: list[tuple[bool, str]] = []
+SOURCE = REPO / ".claude/skills/state-modeling"
 
 
 def check(ok: bool, label: str) -> None:
-    CHECKS.append((ok, label))
-    print(f"{'ok  ' if ok else 'FAIL'}  {label}")
-
-
-def tree(root: Path) -> dict[str, bytes]:
-    return {
-        str(path.relative_to(root)): path.read_bytes()
-        for path in sorted(root.rglob("*"))
-        if path.is_file() and path.name != ".DS_Store"
-    }
+    if not ok:
+        raise AssertionError(label)
 
 
 def transition_sql(reference: str, event: str) -> str:
@@ -44,8 +33,8 @@ def transition_sql(reference: str, event: str) -> str:
     return re.sub(r"\$(\d+)", r"?\1", sql)
 
 
-def test_retry_attempt_guards() -> None:
-    reference = (CLAUDE / "references/persistence.md").read_text(encoding="utf-8")
+def check_retry_attempt_guards() -> None:
+    reference = (SOURCE / "references/persistence.md").read_text(encoding="utf-8")
     start, succeed, fail, time_out, retry = (
         transition_sql(reference, event)
         for event in ("start", "succeed", "fail", "time_out", "retry")
@@ -99,18 +88,15 @@ def test_retry_attempt_guards() -> None:
         )
 
 
-def main() -> int:
-    check(CLAUDE.is_dir() and CODEX.is_dir(), "both skill copies exist")
-    check(tree(CLAUDE) == tree(CODEX), "Claude and Codex copies are byte-identical")
-
-    python_reference = (CLAUDE / "references" / "python.md").read_text(encoding="utf-8")
-    csharp_reference = (CLAUDE / "references" / "csharp.md").read_text(encoding="utf-8")
-    typescript_reference = (CLAUDE / "references" / "typescript.md").read_text(
+def check_examples() -> None:
+    python_reference = (SOURCE / "references" / "python.md").read_text(encoding="utf-8")
+    csharp_reference = (SOURCE / "references" / "csharp.md").read_text(encoding="utf-8")
+    typescript_reference = (SOURCE / "references" / "typescript.md").read_text(
         encoding="utf-8"
     )
-    persistence = (CLAUDE / "references" / "persistence.md").read_text(encoding="utf-8")
-    skill = (CLAUDE / "SKILL.md").read_text(encoding="utf-8")
-    evals = json.loads((CLAUDE / "evals" / "evals.json").read_text(encoding="utf-8"))
+    persistence = (SOURCE / "references" / "persistence.md").read_text(encoding="utf-8")
+    skill = (SOURCE / "SKILL.md").read_text(encoding="utf-8")
+    evals = json.loads((SOURCE / "evals" / "evals.json").read_text(encoding="utf-8"))
 
     check(
         "Succeed:\n    attempt: int" in python_reference, "Python events carry attempts"
@@ -145,14 +131,14 @@ def main() -> int:
         "evaluation covers stale retry callbacks",
     )
 
-    test_retry_attempt_guards()
-    failed = [label for ok, label in CHECKS if not ok]
-    print(f"\n{len(CHECKS) - len(failed)}/{len(CHECKS)} passed")
-    if failed:
-        print("failed:", ", ".join(failed), file=sys.stderr)
-        return 1
-    return 0
+
+class StateModelingTests(unittest.TestCase):
+    def test_retry_attempt_guards(self) -> None:
+        check_retry_attempt_guards()
+
+    def test_examples(self) -> None:
+        check_examples()
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    unittest.main()
