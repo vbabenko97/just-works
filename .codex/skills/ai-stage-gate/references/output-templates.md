@@ -39,7 +39,7 @@ Also save the filled scorecard as a standalone markdown file so the team can sha
 | <one row per required deliverable AND every transition criterion for this gate> | <★ if stage-critical, else blank> | <Met / Partial / Not met / Unknown> | <short evidence or gap> |
 
 **Top blocker:** <the single gap that most holds back a clean Go, or "none" for a 🟢>
-**Conditions to advance:** <for 🟡: the concrete conditions and owners that close the gaps; for 🟢: "none — proceed"; for 🔴: why no realistic path>
+**Conditions to advance:** <for 🟡: the concrete conditions that close the gaps; include an owner only if evidence or the user names one; for 🟢: "none — proceed"; for 🔴: why no realistic path>
 **Recommended next-stage investment:** <the next stage's scope of spend only, scaled to remaining risk. At Gate 6 / FT-Gate 4 there is no next stage to fund — replace with **Investment posture / portfolio action**: continue-growth spend, sustain/maintain budget, transfer to operations, or wind-down.>
 ```
 
@@ -52,7 +52,7 @@ Evidence reviewed: <gate deck, research, metrics, telemetry, docs; note what was
 Stage inference: <stage/gate and how it was determined; state explicitly if inferred in an unattended run>
 
 Blocking findings (must close before a Go)
-- <deliverable/criterion> - <evidence or gap>. <why it blocks the gate>. Condition to clear: <concrete result + owner>.
+- <deliverable/criterion> - <evidence or gap>. <why it blocks the gate>. Condition to clear: <concrete result; include an owner only if evidence or the user names one>.
 
 Gaps to strengthen (do not block, but weaken the case)
 - <criterion> - <gap>. Fix: <concrete action>.
@@ -130,7 +130,7 @@ When the user is *preparing* a gate defense rather than defending it (review mod
 | <one row per required deliverable and transition criterion> | <★ if stage-critical> | <Met / Partial / Not met / Unknown> | <what exists vs. what the committee will want> |
 
 **Not yet ready:** <the required deliverables and stage-critical criteria that are Partial / Not met / Unknown — these would block a Go if defended today. At Gate 6 / FT-Gate 4 there is no forward Go: list instead what blocks a 🟢 Continue Growth (e.g. missing long-term monitoring or unmet modern-AI overlay veto).>
-**Path to a clean Go:** <ordered steps + owners to turn each blocker Met before the defense. At Gate 6 / FT-Gate 4, frame as the path to a defensible portfolio posture (continue-growth vs. sustain/transfer/sunset).>
+**Path to a clean Go:** <ordered steps to turn each blocker Met before the defense; include an owner only if evidence or the user names one. At Gate 6 / FT-Gate 4, frame as the path to a defensible portfolio posture (continue-growth vs. sustain/transfer/sunset).>
 ```
 
 If (and only if) the user asks for a dry-run verdict, add the decision scorecard's Decision line and label it clearly as a rehearsal call, not a committee decision.

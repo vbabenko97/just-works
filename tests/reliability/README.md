@@ -6,10 +6,20 @@ replace. `docs/parity-map.md` accounts for every ported, replaced and retired ch
 
 ## Exact command
 
-There is no runner and no collection step. Each suite is a standalone script that
-exits 0 or 1, and each path is listed literally because the Bash gate refuses a
-script path it cannot hash — a `for t in ...; python3 tests/reliability/$t.py` loop
-is denied as a variable-derived script path, by design.
+Run the source suites from the repository root in your own terminal with
+`python3 tests/run_checks.py`. The runner executes each `test_*.py` in
+`tests/install`, `tests/reliability`, `tests/skills` and `plugins/reliability/tests`
+in a separate process with a temporary home. For `test_owner_policy.py`, that
+home contains a test registry pointing to the checkout's plugin. Running the
+same test directly checks the plugin in the user's Claude registry instead.
+The demo input test uses Node.js 18 or later with synthetic values and requires no browser.
+The runner skips the separate installed-cache test.
+It runs no live model evaluations. Review the suite files before running it.
+Do not pin a discovery-based runner in the agent allowlist, since a new test
+file would execute without its own hash review.
+
+The three repository checks below are individually pinned. An agent can run
+each by its literal path while its hash matches the allowlist.
 
 ```
 python3 tests/reliability/test_owner_policy.py
@@ -49,24 +59,11 @@ python3 tests/install/test_personal_guard.py
 
 ## Plugin suites
 
-Enforcement itself is tested inside the plugin, against the installed cache copy
-rather than this checkout, so the suites exercise the code that actually runs:
-
-```
-~/.claude/plugins/cache/just-works/reliability/<revision>/tests/
-```
-
-An agent cannot run them from inside this repository. They live outside the project,
-and the policy layer refuses execution of any script outside it:
-
-```
-[reliability/policy] Blocked: execution of a script outside the project: ...
-```
-
-`cd` does not help — the guard's notion of the project comes from
-`CLAUDE_PROJECT_DIR`, not the working directory. They are an owner operation, run from
-a directory with no policy manifest, where the policy layer is inactive. The exact loop
-is in `docs/stage3-cutover.md`.
+The source suites exercise the checkout. After a release, run
+`python3 plugins/reliability/tests/test_manifest_cache_parity.py --require-current`
+from the matching checkout in your own terminal. The test requires the installed
+Claude plugin and checks both its contents and hook behaviour. See the
+[owner procedure](../../docs/owner-plugin-procedure.md) for Codex trust and cache checks.
 
 ## What each suite is for
 

@@ -1,110 +1,25 @@
 ---
 name: finance-privacy-redactor
-description: redact and anonymize personally identifiable information from sensitive financial documents before analysis, upload, sharing, or use with external tools. use for bank statements, transaction exports, payroll records, tax documents, brokerage reports, invoices, reimbursement records, account snapshots, and any document containing financial data plus identifiers such as ibans, account numbers, card numbers, addresses, passport or id data, tax numbers, phone numbers, emails, names, or exact counterparties.
+description: Guides local removal of personal data from bank statements, transaction exports, payroll, tax documents, invoices and brokerage reports. Use when asked to redact financial records, mask account details or prepare a private copy for analysis or sharing.
 ---
 
 # Finance Privacy Redactor
 
-## Objective
+Prepare a separate copy containing only the data the task needs. Keep the original on the local machine. This skill provides instructions only.
 
-Redact personally identifiable information from financial documents while preserving analytical usefulness. The cleaned output must remain useful for cashflow analysis, budgeting, tax categorization, reconciliation, recurring-payment detection, merchant-category analysis, and transaction-type analysis.
+## Before opening the source
 
-## Core workflow
+Start from sanitized headings or a synthetic example. Keep raw records, screenshots and tool output containing personal data out of model context, logs and external services. If local processing is unavailable, request a sanitized schema and give steps to run locally. Do not request the original document.
 
-1. Identify the document type and structure: pasted text, table, CSV, JSON, statement-like text, payroll record, tax file, brokerage report, or invoice.
-2. Detect and redact high-risk identifiers before doing any financial analysis.
-3. Preserve analytical fields: dates, amounts, currencies, categories, merchant category, recurring flag, operation type, transaction direction, and normalized transaction labels when needed.
-4. Replace exact identifiers with typed placeholders, not decorative masking.
-5. Return the cleaned document plus a concise audit list of removed data types.
-6. If uncertainty remains, state what may need manual review. Do not claim perfect anonymization.
+## Prepare the copy locally
 
-## Redaction rules
+1. Prefer the original table or structured export. Map fields by meaning in the source language. For spending totals, date, signed amount, currency, category and transaction type often suffice. Exclude unknown fields and free-text notes by default.
+2. Use the exporter's column selection when possible. For a recurring or large export, write a small local script only if needed. Bind it to that format, test it on synthetic rows and stop if required columns are missing or ambiguous. Write to a separate file and print only counts or non-sensitive errors.
+3. Use the [field rules and examples](references/redaction-policy.md) to check sensitive fields, nested data and ambiguous text. If the layout must stay intact, mask whole identifiers. Use local tokens to group transactions without exposing names.
+4. Mark an unresolved value as `[NEEDS_REVIEW]`. Reconcile a disputed amount against the original before calculating totals. Never substitute zero or silently omit a transaction. Identify any exclusions from a partial report. A pending note does not invalidate a separate confirmed amount.
 
-Always redact:
+## Verify before sharing
 
-- IBANs and domestic bank account numbers.
-- Payment card numbers, even if separated by spaces or hyphens.
-- Full addresses and address-like lines.
-- Passport numbers, national ID numbers, driver license numbers, and document IDs.
-- Tax identifiers, including taxpayer numbers, VAT IDs, TINs, EINs, SSNs, and local tax numbers.
-- Phone numbers.
-- Email addresses.
-- Exact personal names.
-- Exact counterparty names when the name is not needed for the analysis.
+Compare record counts, dates, signed amounts, currencies and any required balances against the source locally. Check totals per currency for confirmed amounts. Inspect retained fields, headers and metadata for identifiers or fragments. Withhold the copy if a check fails or privacy is uncertain.
 
-Prefer typed placeholders:
-
-- `[REDACTED_IBAN]`
-- `[REDACTED_ACCOUNT_NUMBER]`
-- `[REDACTED_CARD]`
-- `[REDACTED_ADDRESS]`
-- `[REDACTED_PASSPORT_OR_ID]`
-- `[REDACTED_TAX_ID]`
-- `[REDACTED_PHONE]`
-- `[REDACTED_EMAIL]`
-- `[REDACTED_PERSON_NAME]`
-- `[COUNTERPARTY_001]`, `[COUNTERPARTY_002]`, etc.
-
-Use stable counterparty tokens inside one document when grouping repeat transactions matters. For example, replace the same recurring payee with the same `[COUNTERPARTY_001]` token. Do not create a reusable mapping that would allow re-identification unless the user explicitly asks for a local-only mapping.
-
-## Preserve rules
-
-Preserve these fields unless they directly contain PII:
-
-- Dates and posting dates.
-- Amounts, balances, fees, interest, taxes, quantities, prices, and exchange rates.
-- Currencies.
-- Broad categories such as groceries, rent, salary, utilities, brokerage, tax, healthcare, travel, transfer, cash withdrawal, refund, loan, insurance, subscription, or card payment.
-- Merchant category codes and merchant category labels.
-- Recurring flags and periodicity.
-- Transaction type, direction, channel, and status.
-- Security tickers, ISINs, asset classes, quantities, prices, and portfolio totals in brokerage reports, unless a field uniquely identifies the user or account.
-
-## Output format
-
-When redacting pasted content, return:
-
-```text
-Cleaned document:
-<redacted content>
-
-Removed data types:
-- <type>: <count or "present">
-
-Manual review notes:
-- <only if needed>
-```
-
-Keep the cleaned document in the same general shape as the input. For tables, preserve columns and rows. For JSON, preserve valid JSON when practical. For CSV, preserve delimiter structure when practical.
-
-## File workflow
-
-For large plain-text, CSV, JSON, or statement-like files, use `scripts/redact_financial_pii.py` when available. This script performs deterministic first-pass redaction and produces an audit summary. Treat the script as a helper, not as a substitute for judgment.
-
-Example:
-
-```bash
-python scripts/redact_financial_pii.py input.txt --output redacted.txt --audit audit.json --redact-counterparties
-```
-
-After running the script:
-
-1. Inspect the cleaned output for missed identifiers or over-redaction.
-2. Improve the result manually if needed.
-3. Return the cleaned version and the removed-data audit.
-
-For PDFs, scanned images, spreadsheets, DOCX, or broker/tax forms with layout, first extract readable text or tables using the appropriate document-processing tool available in the environment. Then apply this skill's redaction rules. If extraction quality is poor, flag manual review instead of pretending the fossilized pixels were magically solved.
-
-## Quality checks before final response
-
-Before returning a cleaned document, verify:
-
-- No raw IBAN-like, card-like, account-like, passport-like, tax-ID-like, email-like, phone-like, or address-like text remains.
-- No exact personal names remain unless the user explicitly required them.
-- The cleaned output still preserves dates, amounts, currencies, categories, merchant category, recurring flag, and operation type.
-- The removed-data list reflects what was actually removed.
-- The result does not include a reversible mapping unless explicitly requested and safe for local use only.
-
-## Reference
-
-Use `references/redaction-policy.md` for examples, pattern guidance, placeholder policy, and common false-positive checks.
+Use a neutral output filename. Report which fields were removed or masked, checks performed and unresolved items without quoting private values. Share only the verified copy when requested.

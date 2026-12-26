@@ -5,7 +5,7 @@ Every gate resolves to one of three lights. The decision is **read off the stage
 ## The Traffic Light
 
 - 🟢 **Go** — required deliverables **fully Met** and all **stage-critical** criteria Met on both the value and technical axes (non-critical criteria handled per the procedure below). Invest in the next stage.
-- 🟡 **Conditional** — core value exists, but specific gaps must be closed first. Always name the conditions and their owners.
+- 🟡 **Conditional** — core value exists, but specific gaps must be closed first. Always name the conditions; include an owner only when the evidence or user names one.
 - 🔴 **Kill** — the problem/value is unconfirmed, economics or market do not hold, data is absent, or technical/ethical risk is insurmountable with no realistic path.
 
 ## Deterministic Decision Procedure
@@ -60,10 +60,10 @@ A 🟡 is only useful if it is actionable. Always state:
 
 - The specific gaps blocking a 🟢 (tie each to a transition criterion).
 - The concrete condition that closes each gap (what evidence or result is needed).
-- The owner and, where possible, the checkpoint or re-review trigger.
+- The checkpoint or re-review trigger and, where evidence or the user names one, the owner.
 - Which 🟡 form applies (Pivot, Merge, Recycle, Limited Go, Technical Pivot, Return to Concept, Extended Beta, Scope Reduction, Return to Prototype, Optimize First, Sustain, Sunset Plan, Maintain & Optimize, Transfer, Sunset).
 
-A 🟡 without named conditions and owners is a deferred decision, not a gate decision.
+A 🟡 without named conditions is a deferred decision, not a gate decision.
 
 ## Common Failure Modes in Gate Decisions
 

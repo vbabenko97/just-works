@@ -32,6 +32,6 @@ With many series (stores, products), split by time, not by series. Add series-di
 
 ## Baselines
 
-Naive (last observed value), seasonal naive (value from the same season in the previous cycle), and the historical mean or median for the matching season and group. A model that does not beat seasonal naive on the backtest is not ready.
+Compare against an applicable operational baseline: naive (last observed value), seasonal naive when the series has a relevant stable season, or historical mean/median for the matching season and group. A model that does not beat the selected baseline on the backtest is not ready for a model-dependent decision.
 
 Sources: [Forecasting: Principles and Practice, 5.10 Time series cross-validation](https://otexts.com/fpp3/tscv.html); [5.2 Some simple forecasting methods](https://otexts.com/fpp3/simple-methods.html).

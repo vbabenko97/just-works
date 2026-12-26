@@ -285,7 +285,7 @@ Good:  1. Check the patient in. Output: the patient is registered.
 
 ### When the reader acts on decisions
 
-- **What each role holds.** What a role holds matters more than how often it appears: a decision that the reader needs to know about, or a duty that nobody decided. A document that gives many roles invented duties is hard to follow, and a document that names no one leaves the reader unable to tell who makes each decision. Add the decisions and their owners, and add no other duties.
+- **What each role holds.** Include a role when it has a documented duty that matters to the reader. Leave unspecified responsibilities out.
 - **One place for many decisions.** When the document has many decisions, put the table of decisions, with what each role decides, in one place of its own, such as a page or a section that the steps link to.
 
 Decision owners in one table, and named again at each decision:
@@ -366,7 +366,7 @@ For a process:
 
 When the reader acts on decisions:
 
-- Does each decision name its owner at the point where the reader meets it?
+- Where the source names a decision maker, does the reader know who makes that decision?
 - Do the role names come from the source material, the author or the reader's own field?
 
 When the readers need different depth:

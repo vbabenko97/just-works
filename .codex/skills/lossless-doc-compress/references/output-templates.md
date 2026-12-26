@@ -1,8 +1,6 @@
 # Output Templates
 
-Three artifacts, every run: the compressed document, the removal log, the scorecard.
-Per-run outputs are saved to the working directory and are never committed to a repo.
-Name the saved paths at the end of the run.
+Return the compressed document by default. Produce the removal log and scorecard only when the user asks for them or the project requires them. Save only requested or required artifacts, never commit them to a repo, and name only paths actually saved.
 
 ## Artifact 1: Compressed Document
 
@@ -99,9 +97,7 @@ Save to `<slug>-compression-scorecard.md`.
 
 ## Save Rule
 
-Default to the three filenames above in the working directory. Do not commit them. Skip a
-file only when no writable filesystem is available or the user asks not to. Name every
-saved path at the end of the run.
+Save an artifact only when the user asks for a file or the project requires an artifact. Use the filename above unless the user or project specifies a location. Do not commit it. Return it inline when no writable filesystem is available or the user asks not to create a file. Do not create a removal log or scorecard merely because this skill ran. Name every saved path at the end of the run.
 
 When returning an artifact inline, use an outer code fence longer than any fence inside
 the artifact so embedded code blocks remain intact.

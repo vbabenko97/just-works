@@ -73,7 +73,11 @@ that the same command line writes and runs. `rules.py` judges what is listed:
   protected configuration. `engine.decide_bash` allows it in a repository without a
   policy and refuses it under a policy, attributed to the policy layer. Deleting,
   moving, copying, starting a process and network calls keep the universal denial, and
-  so does every `node -e` program with a side effect.
+  so does every `node -e` program with a recognised side effect. `INLINE_OTHER_EFFECT`
+  checks the complete program, including calls inside file arguments. A write combined
+  with a detected process launch, network call, permission change or link creation
+  stays forbidden in both policy states. See `test_optional_policy.py` and `test_observe.py`.
+  This is a classification of recognised text, not a sandbox.
 
 `shell.steps` raises `Unclear` for syntax it does not follow, such as `case`, an array or
 a zsh glob qualifier (`*(e:'...':)` runs code). The patterns then match the raw text, and
@@ -133,6 +137,23 @@ deny path also costs two subprocesses per refusal.
 Broader than the original in two ways: the plugin protects `~/.claude` as well as the
 project copy, and it protects the manifest and allowlist at fixed paths so they cannot
 be deleted to drop enforcement.
+
+Codex supplies `apply_patch` and the patch text in `tool_input.command` (see
+[the Codex hook payload](https://developers.openai.com/codex/hooks/) and the
+[0.180.0 patch handler](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/core/src/tools/handlers/apply_patch.rs#L351-L355)).
+`guard_common.patch_paths` collects added, deleted, updated and moved paths, including
+both ends of a move. One unknown or forbidden target blocks the whole patch. The
+existing maintenance grant for a named Claude edit does not authorise a Codex patch.
+File edits check the directory entry, its parent after resolving symlinks and
+the final destination. When only the spelling differs, the guard compares
+filesystem entries, including the protected prefix of a directory. For a new
+path it checks case sensitivity using an existing ancestor.
+`test_apply_patch.py` covers the payload, path classification, receipts and failures.
+
+When `CLAUDE_PROJECT_DIR` is absent, hooks look from the working directory up to
+the first policy manifest or Git root. Relative edit targets still resolve from
+the tool's working directory. This keeps policy and receipt checks consistent
+in a repository subdirectory.
 
 ## test_plan_apply_drift.py — 10 → **retained**
 

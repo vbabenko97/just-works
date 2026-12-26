@@ -6,11 +6,13 @@ Package: `state-modeling` · Version 0.1.0 · Sources reviewed 2026-12-24
 
 Written for this repository in December 2026. The text, the code examples, and the evaluation cases are original.
 
-Two ideas come from the `stately` skill in [statelyai/skills](https://github.com/statelyai/skills): the threshold for when a lifecycle needs an explicit machine (more than two phases, or a phase that crosses an await, timer, retry, or owner), and part of the audit guidance (several signals, the inventory before a whole-repository sweep, and leaving simple two-phase flags alone). That skill was read through a registry copy and summarized; no text is copied from it. The repository's GitHub page lists its license as MIT; the LICENSE file itself was not read. The same skill credits the prompt "find all of the implicit state machines in my app" to Steve Ruiz (October 2025).
+The [Stately skill](https://github.com/statelyai/skills) informed the lifecycle threshold and the audit procedure, including the initial inventory and the exception for a simple two-phase flag. The wording and examples here are original. Stately publishes an [MIT license](https://github.com/statelyai/skills/blob/main/LICENSE) and credits Steve Ruiz for the prompt to find implicit state machines.
 
 ## Verification
 
-Every code block in `references/` was extracted from the Markdown and run on 2026-12-24:
+On 2026-12-26 the revised SQL ran against a temporary PostgreSQL 16.15 database. With two attempts on one job, the earlier success, failure and timeout each affected zero rows. The current result created one log row, and its duplicate created none. Concurrent claims were checked at read committed, repeatable read and serializable isolation, including retry after serialization failure and claiming another job with `SKIP LOCKED`.
+
+The following checks from 2026-12-24 predate the attempt guard. They apply to those earlier examples.
 
 | Reference | Checked with | What was checked |
 |---|---|---|
@@ -23,7 +25,7 @@ Not run: the EF Core calls named in `csharp.md` (`HasConversion<string>()`, `Exe
 
 ## Evaluation
 
-The cases in `evals/evals.json` were run once on 2026-12-25 in Claude Code 2.1.358 with Claude Opus 5.6. Each positive case ran in a workspace with this skill and in a baseline workspace without it; both had the maintainer's other installed skills. The model could not write files or run commands, so every answer is a single reply. A separate Claude Sonnet 5.6 session graded each answer against the case's expectations without being told which workspace produced it.
+The cases in the pre-attempt-token `evals/evals.json` were run once on 2026-12-25 in Claude Code 2.1.358 with Claude Opus 5.6. Each positive case ran in a workspace with this skill and in a baseline workspace without it; both had the maintainer's other installed skills. The model could not write files or run commands, so every answer is a single reply. A separate Claude Sonnet 5.6 session graded each answer against the case's expectations without being told which workspace produced it.
 
 | Measure | With the skill | Baseline |
 |---|---|---|
@@ -35,7 +37,7 @@ The cases in `evals/evals.json` were run once on 2026-12-25 in Claude Code 2.1.3
 
 The baseline already met every expectation in cases 3, 8 and 10 (the worker race, the archived toggle and the repeated webhook). The skill-enabled run missed one expectation in case 1 and one in case 4. In routing case 12 the answer retried only the two status codes the prompt names and so missed the expectation about network errors; the skill was not loaded there.
 
-These results are weak evidence: one run per case, one grader, and expectations written by the skill's author. The cases were not run in Codex. The coverage table and the commit record in `references/audit.md` were added after this run.
+These results are weak evidence: one run per case, one grader, and expectations written by the skill's author. The cases were not run in Codex. They do not cover the current requirement that stale success and failure from an earlier attempt are rejected after a retry; case 3 and the examples were strengthened after the run. The coverage table and the commit record in `references/audit.md` were added after this run.
 
 ## Sources
 

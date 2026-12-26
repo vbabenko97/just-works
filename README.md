@@ -61,7 +61,7 @@ Use the global installer for Codex setup. This repo's `.codex/config.toml` also 
 | Lifecycles and state machines | `state-modeling` when a lifecycle needs an explicit state machine, the state table, one transition function, exhaustiveness checks and conditional writes, with patterns for Python, C# and TypeScript and an audit procedure for implicit state machines |
 | Issue-tracker tickets | `ticket-writing` titles, sections per ticket type, acceptance criteria and bug reproduction fields for Jira, Linear, ClickUp, GitHub Issues and Asana<br>`sprint-estimation` story points, when asked for an estimate |
 | SQL | `sql-assistant` writes, reviews, optimizes, and converts SQL for PostgreSQL, MySQL, MariaDB, SQL Server, Oracle, SQLite, BigQuery, Snowflake, and DuckDB, with per-engine references and rules for when SQL may be executed |
-| ML system design | `ml-system-design` authoring, with one template for predictive ML and one for RAG, LLM applications and agents<br>`ml-system-design-review` rubric-graded critique<br>`ai-stage-gate` Go/Kill gate reviews |
+| ML system design | `ml-system-design` for predictive ML, RAG, LLM applications and agents<br>`ml-system-design-review` for design documents or repository evidence. Unresolved critical findings veto approval, regardless of the average grade.<br>`ai-stage-gate` for Go/Kill reviews |
 | C4 architecture diagrams | `c4-architecture` draws system context, container and component views in C4-PlantUML, from an existing repository or from requirements, and renders them locally; the `diagrammer` agent loads it |
 | PlantUML diagrams | `plantuml-diagramming` diagram type selection, syntax and styling for `.puml` files |
 | Data analysis | `ai-analyst-pipeline` six-phase analysis of CSV or Excel data, from framing the question to validated findings, charts and delivery |
@@ -73,11 +73,11 @@ Use the global installer for Codex setup. This repo's `.codex/config.toml` also 
 | Evidence-first family-history research in former-USSR and Russian Empire archives | `ex-ussr-kinship-research`, from DenisSergeevitch/ex-ussr-kinship-research |
 | Demo-video production | `saas-product-demo-production`, `screen-demo-production`, `storyboard-previsualization`, `editing-montage`, `captions-media-accessibility`, `generated-media-qa`, `media-provenance-rights`, `media-qc-delivery`, from calesthio/generative-media-skills<br>`short-form-video`, `caption-animation`, from iart-ai/tiktok-video-skills<br>`app-demo-agent` with `voice-generation`, `music-generation`, `media-utils`, from michaelboeding/skills<br>`demo-video`, from Hmache/demo<br>`app-demo-agent`, `voice-generation`, `music-generation` and `demo-video` invoke manually, because they call paid APIs or drive a live site |
 | Job applications | `career-application-builder` evidence-checked CVs and letters<br>`job-triage` vacancy screening<br>`interview-drill` mock interviews |
-| MSCA Postdoctoral Fellowship 2026 applications | `msca-pf-european-2026` drafting and final audit of a European Fellowship application<br>`msca-pf-2026-reviewer` evaluator-style review and repair plan<br>`msca-text-humanizer` natural academic English for the proposal and CV |
-| Personal finance | `bank-broker-due-diligence`, `cashflow-and-net-worth-auditor`, `debt-and-obligation-prioritizer`, `emergency-fund-planner`, `finance-data-normalizer`, `finance-privacy-redactor`, `financial-stress-tester`, `income-optimizer`, `investment-policy-builder`, `portfolio-rebalancer-and-risk-review`, `subscription-and-expense-auditor`, `tax-and-residency-watch` |
+| MSCA Postdoctoral Fellowship 2026 applications | Invoke `msca-pf-european-2026` for drafting and final checks or `msca-pf-2026-reviewer` for independent review. Both use the [2026 rules](.claude/skills/msca-pf-european-2026/references/official-rules-2026.md). Keep proposal materials and voice profiles outside the skill trees. |
+| Personal finance | `bank-broker-due-diligence`, [`cashflow-and-net-worth-auditor`](.claude/skills/cashflow-and-net-worth-auditor/references/data_contract.md#unresolved-numeric-inputs), `debt-and-obligation-prioritizer`, `emergency-fund-planner`, `finance-data-normalizer`, [`finance-privacy-redactor`](.claude/skills/finance-privacy-redactor/SKILL.md) (local redaction guide), `financial-stress-tester`, `income-optimizer`, `investment-policy-builder`, `portfolio-rebalancer-and-risk-review`, `subscription-and-expense-auditor`, `tax-and-residency-watch` |
 | GitHub profile and README presentation | `github-presentation`, invoke manually |
 | Delegated task execution | `goal` runs a task with selective delegation to Claude specialists and an optional Codex review, invoke manually with `/goal` |
-| Independent review | [`independent-review-loop`](.claude/skills/independent-review-loop/SKILL.md) runs bounded review and fix rounds with an independent reviewer. Invoke with `/independent-review-loop` in Claude or [`$independent-review-loop`](.codex/skills/independent-review-loop/SKILL.md) in Codex. |
+| Independent review | [`independent-review-loop`](.claude/skills/independent-review-loop/SKILL.md) runs bounded review and fix rounds. A second recurrence of the same blocker [pauses work for an architecture review](.claude/skills/independent-review-loop/SKILL.md#handle-recurring-blockers). Invoke with `/independent-review-loop` in Claude or [`$independent-review-loop`](.codex/skills/independent-review-loop/SKILL.md) in Codex. |
 | Behavioral modes | `minimal-coding`<br>`i-have-adhd` output shaped for a reader with ADHD, invoke with `/i-have-adhd` |
 
 **Permission rules** — this repo's `.claude/settings.json` denies `Read` access to `.env` files except `.env.example`, `*.pem`, `*.key`, credentials, cloud configs, SSH keys, Terraform state, and database files. The global install template, `settings.json.default`, has an empty deny-list.
@@ -173,7 +173,7 @@ This repository is also a Claude Code plugin marketplace named `just-works`, dec
 
 | Plugin | What it does |
 |---|---|
-| `reliability` | Guards that deny an action when they cannot run, instead of allowing it. In every project it denies recognised destructive operations, mutations whose targets it cannot bound, edits to the configuration that governs the agent, and attempts to disable the plugin. A repository can add restrictions in `.claude/reliability-policy.json`, such as reviewed-script pinning and extra protected paths, but cannot weaken the rules that apply in every project. |
+| `reliability` | Blocks recognised destructive operations and attempts to disable the plugin. Checks Claude edit paths and every source and destination of a Codex `apply_patch` against the same protected paths. If a target is protected or cannot be identified, the whole patch is refused. Repositories can add reviewed-script pinning and protected paths through `.claude/reliability-policy.json`. A guard failure blocks the call. |
 | `product-analyst` | Read-only product investigations across PostgreSQL, PostHog and Amazon QuickSight, with evidence records and independent claim verification. Run `/product-analyst:investigate`. Setup and requirements are in [plugins/product-analyst/README.md](plugins/product-analyst/README.md). |
 
 ```bash
@@ -183,6 +183,10 @@ claude plugin install product-analyst@just-works
 ```
 
 To update a plugin, run `claude plugin marketplace update just-works`, then `claude plugin update reliability@just-works` (or `product-analyst@just-works`), and restart Claude Code. [docs/owner-plugin-procedure.md](docs/owner-plugin-procedure.md) covers updates and rollback for `reliability`.
+
+## Local checks
+
+From the repository root, run `python3 tests/run_checks.py` in your own terminal. It runs the installer, repository policy, plugin source and skill tests in sequence. The [test guide](tests/reliability/README.md) separates these checks from installed-plugin verification and live model evaluations.
 
 ## Project Structure
 

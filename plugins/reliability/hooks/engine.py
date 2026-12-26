@@ -104,24 +104,6 @@ def decide_bash(command: str, cwd: str, project: str,
     return ("allow", "no unbounded mutation detected", DEFAULT)
 
 
-def _policy_entry(abs_path: str, project: str,
-                  extra: tuple[str, ...]) -> str | None:
-    root = os.path.realpath(project)
-    try:
-        rel = os.path.relpath(os.path.realpath(abs_path), root).replace(os.sep, "/")
-    except ValueError:
-        return None
-    if rel == ".." or rel.startswith("../"):
-        return None
-    for entry in extra:
-        if entry.endswith("/"):
-            if rel == entry.rstrip("/") or rel.startswith(entry):
-                return entry
-        elif rel == entry:
-            return entry
-    return None
-
-
 def decide_paths(tool: str, paths: list[str], cwd: str,
                  project: str) -> tuple[str, str, str]:
     """(decision, reason, layer) for a file-editing tool.
@@ -152,7 +134,7 @@ def decide_paths(tool: str, paths: list[str], cwd: str,
             gated.append((abs_path, f"policy configuration error: {pol.reason}. "
                                     f"{INVALID_HINT}", POLICY))
             continue
-        entry = _policy_entry(abs_path, project, extra)
+        entry = rules.protected_entry(abs_path, project, extra)
         if entry:
             gated.append((abs_path, f"{tool} would modify a path this repository's "
                                     f"policy protects ({entry})", POLICY))

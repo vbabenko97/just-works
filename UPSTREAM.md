@@ -118,6 +118,8 @@ the `compressed` output style. `skill-creator` and `mcp-builder` were April 2026
 Whether an upstream prompting skill for a newer GPT model is imported later is a separate decision.
 The removed skills remain in git history before the removal commit.
 
+The general editing rules from `msca-text-humanizer` live in `human-writing`. The two manual MSCA skills share the 2026 rules in `msca-pf-european-2026`. Keep personal voice profiles and proposal materials outside both distribution trees when merging upstream changes.
+
 ### `design` and `hallmark` — separate skills with a stated boundary
 
 `hallmark` (MIT) is installed on the maintainer's machine and is not part of this repository. It
@@ -463,7 +465,7 @@ Local edits:
   when the frontmatter changed still loaded the skill. Codex's refusal of implicit invocation is not
   tested.
 
-A comparison against upstream shows no other change to these `SKILL.md` files.
+`demo-video` keeps placeholders in the parsed scenario and marks text inputs that use environment variables. The recorder expands only marked `type` and `fill` inputs and withholds failure details and screenshots after use. Existing JSON text stays literal. Refresh `scenario.py`, `record.js` and `input-text.cjs` together in the cache.
 
 Known limits of these copies:
 

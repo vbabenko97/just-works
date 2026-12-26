@@ -94,6 +94,6 @@ Return GREEN, AMBER, or RED with 1-3 reasons.
 
 GREEN requires current rules/template checked, no unresolved blockers, strong internal consistency, and only minor remaining weaknesses.
 
-AMBER means material score/readiness risks remain.
+AMBER means the proposal is potentially submittable, but material score/readiness risks still require explicit acceptance or confirmation.
 
 RED means unsafe to submit because of blocker-level or severe scoring problems.

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Package checks for the ML workflow skills: structure, links, templates, eval cases, and parity.
 
 Standard library only. These checks are static; they do not show that an agent behaves as the
@@ -8,12 +7,20 @@ evaluation cases expect.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 SKILLS = (
+    "ml-system-design",
+    "ml-system-design-review",
+    "ml-problem-and-data-audit",
+    "ml-experiment-protocol",
+    "ml-provenance-and-handoff",
+    "scikit-learn",
+)
+ML_DISCIPLINE_SKILLS = (
     "ml-problem-and-data-audit",
     "ml-experiment-protocol",
     "ml-provenance-and-handoff",
@@ -21,6 +28,13 @@ SKILLS = (
 )
 TREES = (REPO / ".claude" / "skills", REPO / ".codex" / "skills")
 REQUIRED_COVERAGE = {
+    "template-choice-predictive",
+    "template-choice-genai",
+    "agent-control-plane",
+    "critical-veto",
+    "insufficient-evidence",
+    "repo-only-review",
+    "route-model-training",
     "post-outcome-leakage",
     "repeated-entity-row-split",
     "missing-forecast-horizon",
@@ -352,13 +366,52 @@ def check_integration() -> None:
         "CLAUDE.md and AGENTS.md carry the same Machine learning section",
     )
     check(
-        all(name in claude_section for name in SKILLS),
-        "the Machine learning section names all four skills",
+        all(name in claude_section for name in ML_DISCIPLINE_SKILLS),
+        "the Machine learning section names all experiment-discipline skills",
     )
     for document in ("README.md", "docs/architecture.md"):
         text = (REPO / document).read_text(encoding="utf-8")
         missing = [name for name in SKILLS if f"`{name}`" not in text]
-        check(not missing, f"{document} lists all four skills", ", ".join(missing))
+        check(
+            not missing,
+            f"{document} lists all workflow and design skills",
+            ", ".join(missing),
+        )
+
+
+def check_review_contract() -> None:
+    root = TREES[0] / "ml-system-design-review"
+    skill = (root / "SKILL.md").read_text(encoding="utf-8")
+    template = (root / "references" / "output-templates.md").read_text(encoding="utf-8")
+    workflow = (root / "references" / "review-workflow.md").read_text(encoding="utf-8")
+    rubrics = (root / "references" / "rubrics.md").read_text(encoding="utf-8")
+    praise = (root / "references" / "praise-patterns.md").read_text(encoding="utf-8")
+    check(
+        "critical finding vetoes" in skill
+        and "critical findings veto approval" in template.lower()
+        and "critical findings veto approval" in rubrics,
+        "reviewer makes a critical finding veto approval",
+    )
+    check(
+        "insufficient evidence" in skill and "insufficient evidence" in template,
+        "reviewer reports insufficient evidence instead of an ungrounded grade",
+    )
+    check(
+        "Save the filled scorecard as a standalone markdown file only when the user asks"
+        in template,
+        "reviewer saves a scorecard only on request",
+    )
+    check(
+        "**Repo-only.**" in skill
+        and "continue with a repo-only review" in workflow
+        and "unattended" in workflow,
+        "reviewer can check repository evidence without a separate design document",
+    )
+    combined = f"{skill}\n{template}\n{workflow}\n{rubrics}\n{praise}"
+    check(
+        "Author Verdict" not in combined and "Valerii and Arseny would" not in combined,
+        "reviewer does not invent verdicts on behalf of book authors",
+    )
 
 
 def main() -> int:
@@ -369,6 +422,7 @@ def main() -> int:
     check_evals()
     check_parity()
     check_integration()
+    check_review_contract()
     passed = sum(ok for ok, _, _ in CHECKS)
     print(f"\n{passed}/{len(CHECKS)} passed")
     return 0 if passed == len(CHECKS) else 1

@@ -1,6 +1,7 @@
 ---
 name: msca-pf-2026-reviewer
-description: Evaluator-style review and repair planning for 2026 Marie Sklodowska-Curie Actions Postdoctoral Fellowship proposals, with a primary focus on European Fellowships. Use when asked to review, score, red-team, critique, improve, prioritize revisions, compare versions, identify weaknesses, check submission readiness, or maximize funding competitiveness for an MSCA-PF 2026 proposal, Part A, Part B-1, Part B-2, CV, host-capacity section, work plan, impact plan, or full proposal bundle. Critique and repair planning only — for building a proposal from scratch or drafting sections, use `msca-pf-european-2026`.
+disable-model-invocation: true
+description: This skill should be used only when the user explicitly asks to score, red-team, critique, compare versions, identify weaknesses, or assess submission readiness for a completed 2026 Marie Sklodowska-Curie Actions Postdoctoral Fellowship proposal. It reviews an MSCA-PF 2026 proposal, Part A, Part B-1, Part B-2, CV, host-capacity section, work plan, impact plan, or full proposal bundle, and routes drafting or redesign to `msca-pf-european-2026`.
 ---
 
 # MSCA-PF 2026 Reviewer
@@ -28,11 +29,13 @@ Treat 2026 rules as time-sensitive.
 
 Before asserting a call deadline, eligibility condition, mobility rule, resubmission restriction, page/template rule, scoring rule, budget rule, ethics/security requirement, or AI-use requirement:
 1. Search current official European Commission, REA, MSCA, or Funding & Tenders sources when web access is available.
-2. Load `references/official-2026.md` as the bundled baseline.
+2. Load `references/official-2026.md` as the bundled baseline. In a shared installation, it points to the author skill's canonical reference. If that target is unavailable, obtain the current official sources before making a rules-based assessment and state that the cached baseline was unavailable.
 3. Prefer the current Work Programme and call/template over summaries.
 4. If a current official source conflicts with the bundled baseline, use the current source and state that the bundled reference is stale.
 5. For scientific novelty, state-of-the-art, or "first" claims, search current peer-reviewed literature before strengthening the claim.
 6. Never use consultancy blogs to override official call rules.
+
+The 2026 call is closed. Treat bundled 2026 material as a historical baseline for reviewing that application only. Do not use it to decide a later call without checking the current official call and template.
 
 If the dedicated `msca-pf-european-2026` skill is also available, use it as a secondary domain reference. This reviewer skill controls the critique and output format.
 
@@ -233,9 +236,9 @@ Mark missing facts explicitly.
 
 ## Final submission gate
 
-Return one of:
-- **GREEN**: no unresolved blockers, rules/template checked, internal consistency is strong, and remaining issues are minor.
-- **AMBER**: no obvious fatal issue, but one or more material score/readiness risks remain.
-- **RED**: unsafe to submit because of a blocker, major contradiction, unresolved eligibility/admissibility issue, or serious scoring weakness.
+Use the [shared readiness criteria](../msca-pf-european-2026/references/final-submission-audit.md#verdict). If the author skill is unavailable, apply these same criteria locally.
+- **GREEN** means the rules, facts and final files were checked. Only minor issues remain.
+- **AMBER** means no blocker is known, but a material scoring or readiness risk still needs confirmation or explicit acceptance.
+- **RED** means a blocker, major contradiction, serious scoring weakness or unresolved eligibility, compliance or file issue makes submission unsafe.
 
 Never call a proposal submission-ready merely because the prose is polished.

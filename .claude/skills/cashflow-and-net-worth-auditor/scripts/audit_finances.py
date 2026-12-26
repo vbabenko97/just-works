@@ -11,10 +11,12 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import sys
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 Number = int | float
 
@@ -35,7 +37,19 @@ class Money:
     currency: str
 
 
+class UnresolvedValue(ValueError):
+    """The source must be reconciled before calculating this value."""
+
+
+def require_resolved(value: Any) -> None:
+    if isinstance(value, str) and "[NEEDS_REVIEW]" in value:
+        raise UnresolvedValue(
+            "Reconcile [NEEDS_REVIEW] with the source before calculating totals."
+        )
+
+
 def as_float(value: Any, default: float = 0.0) -> float:
+    require_resolved(value)
     if value is None or value == "":
         return default
     try:
@@ -267,6 +281,7 @@ def calculate_runway(liquid_assets: dict[str, float], burn_rate: dict[str, float
 
 def liquid_assets_from_data(data: dict[str, Any]) -> dict[str, float]:
     explicit = data.get("liquid_emergency_assets")
+    require_resolved(explicit)
     base_currency = normalize_currency(data.get("period", {}).get("base_currency", "UNKNOWN"))
     result: dict[str, float] = defaultdict(float)
     if isinstance(explicit, dict):
@@ -473,7 +488,11 @@ def main() -> int:
         print("Input JSON must be an object at the top level.")
         return 2
 
-    report = build_report(data)
+    try:
+        report = build_report(data)
+    except UnresolvedValue as exc:
+        print(exc, file=sys.stderr)
+        return 3
     if args.output:
         args.output.write_text(report, encoding="utf-8")
     else:

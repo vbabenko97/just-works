@@ -28,6 +28,7 @@ Lifecycles usually hide in background jobs and queue items, orders and payments,
 - **Never compare raw status strings outside the owning module.** Use the enum or union, so a renamed or added state breaks the build instead of leaving a branch that silently never matches.
 - **Never read a shared state and write it in a separate step.** A database row, a cache entry, or an object used by several tasks can change in between. Use one conditional write and act on whether it applied.
 - **Never continue after an `await` on a state you read before it.** The entity may have been cancelled, timed out, or retried while the code waited. Re-check through a conditional transition.
+- **Never accept a callback from an old attempt.** A retry must issue a new monotonic attempt token, and every success, failure, and timeout from asynchronous work must condition its transition on that token.
 - **Never leave a partial transition on an error path.** Code that writes the new state and then fails, or catches and logs after the write, strands the entity in a state it has not earned.
 - **Never encode a required call order as a convention** (`init()` before `start()`). Make the order a state, or have the earlier step return the object the later step needs.
 - **Never fold independent concerns into one machine.** Payment and delivery that change independently are two machines, not one machine with their product.
@@ -48,12 +49,12 @@ States are adjectives or nouns for what is true now (`queued`, `running`). Event
 
 | State | Data it owns | Event | Guard | Next state |
 |---|---|---|---|---|
-| `queued` (initial) | `attempt` | `start` | | `running` |
-| `running` | `attempt`, `started_at`, `deadline_at` | `succeed` | | `done` |
-| | | `fail` | | `failed` |
-| | | `time_out` | now is past `deadline_at` | `failed` |
+| `queued` (initial) | `attempt` | `start` | atomically increment and return `attempt` | `running` |
+| `running` | `attempt`, `started_at`, `deadline_at` | `succeed(attempt)` | event attempt equals current `attempt` | `done` |
+| | | `fail(attempt)` | event attempt equals current `attempt` | `failed` |
+| | | `time_out(attempt)` | event attempt equals current `attempt` and now ≥ `deadline_at` | `failed` |
 | `failed` | `error`, `attempt` | `retry` | `attempt < max_attempts` | `queued` |
-| `done` (terminal) | `result_url` | `succeed` | same result | `done` (duplicate ignored) |
+| `done` (terminal) | `result_url`, `attempt` | `succeed(attempt)` | same attempt and result | `done` (duplicate ignored) |
 | `queued`, `running`, `failed` | | `cancel` | | `cancelled` |
 | `cancelled` (terminal) | `cancelled_at` | | | |
 
@@ -64,6 +65,7 @@ The table is complete when it answers these questions:
 - Which state is initial, and which are terminal?
 - What data exists only in one state?
 - Which events can arrive twice, late, or out of order (retries, webhooks, double clicks), and is each case accepted, ignored, or rejected?
+- Which token identifies the claimed attempt, where is it generated atomically, and which events must carry it? A stale attempt is rejected, even if a newer attempt is currently `running`.
 - What do `cancel` and `time_out` do in every non-terminal state?
 - If the process dies between the state write and its side effect, what does a restart find, and what does it do?
 - Which module owns the state, and who may request a transition?

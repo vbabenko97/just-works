@@ -17,13 +17,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import engine  # noqa: E402
 import observe  # noqa: E402
+import paths
 import policy as policy_mod  # noqa: E402
-
-HINT = (
-    "This gate classifies commands; it does not estimate how many files yours would "
-    "touch.\nUniversal denials cannot be relaxed by repository policy or by a "
-    "maintenance authorization. Ask the owner to run it outside Claude."
-)
 
 
 def emit(decision: str, reason: str, layer: str) -> None:
@@ -33,10 +28,15 @@ def emit(decision: str, reason: str, layer: str) -> None:
     if decision == "allow":
         print("{}")
         return
+    hint = (
+        "Repository policy and maintenance grants cannot override this universal rule."
+        if layer == engine.UNIVERSAL
+        else "Check this repository's policy. Maintenance grants do not authorise shell commands."
+    )
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": decision,
-        "permissionDecisionReason": f"[reliability/{layer}] Blocked: {reason}.\n{HINT}"}}))
+        "permissionDecisionReason": f"[reliability/{layer}] Blocked: {reason}.\n{hint}"}}))
 
 
 def main() -> int:
@@ -51,7 +51,7 @@ def main() -> int:
         return 0
 
     cwd = payload.get("cwd") or os.getcwd()
-    project = os.environ.get("CLAUDE_PROJECT_DIR") or cwd
+    project = paths.project_dir(cwd)
     decision, reason, layer = engine.decide_bash(command, cwd, project)
     observe.record("PreToolUse:Bash", payload, project, decision=decision,
                    layer=layer, policy=policy_mod.load(project).state,

@@ -18,7 +18,7 @@ POC: one KPI, one task metric, one metric per pipeline stage, cost and latency t
 
 ## III. Data and Knowledge Sources
 
-Must answer: what the system reads and changes, who owns it, and who may see it. For retrieval: sources, formats, volume, content classifications, parsing and cleaning, chunking and enrichment (metadata, summaries, entities), versions, freshness, how deletions propagate, and the permission model carried from each source. For tools: the system of record each tool reads or changes. For prompts: the labeled history used for few-shot examples and evaluation. PII, retention, and what the model vendor stores. Training data only when a model is fine-tuned.
+Must answer: what the system reads or changes, where the authoritative data lives and who may access it. Name owners only if the evidence supplies them. For retrieval: sources, formats, volume, content classifications, parsing and cleaning, chunking and enrichment (metadata, summaries, entities), versions, freshness, how deletions propagate, and the permission model carried from each source. For tools: the system of record each tool reads or changes. For prompts: the labeled history used for few-shot examples and evaluation. PII, retention, and what the model vendor stores. Training data only when a model is fine-tuned.
 Commonly omitted: how source permissions and deletions reach the index, and how fast; vendor data retention.
 POC: sources, formats, permission model, known quality issues. Production: add the ingestion pipeline and cadence, permission and deletion sync with its latency target, PII handling, vendor terms.
 
@@ -38,7 +38,7 @@ POC: non-LLM and prompt-only baselines, the chosen model and why. Production: ad
 
 Must answer: how failures are found, traced, and fixed. A failure taxonomy by stage (parsing, retrieval miss, permission filter, context overflow, unsupported claim, wrong refusal, wrong tool or arguments, loops, invalid output); diagnosis from traces to the first stage that went wrong; the loop that turns production failures into regression cases.
 Commonly omitted: attributing each failure to a stage; the regression-case loop.
-POC: taxonomy and a manual review of failed cases. Production: add trace tooling, a triage owner, and the regression loop.
+For a POC, classify and manually review failures. In production, add traces, a triage process and regression tests.
 
 ## VII. Development and Release Pipeline
 
@@ -66,9 +66,9 @@ POC: API sketch and a fallback statement. Production: SLAs, degraded modes, esca
 
 ## XI. Monitoring
 
-Must answer: how you know it still works next month, and who acts. A trace per request: model and prompt version, retrieved chunk IDs and scores, tool calls and results, permission and guardrail decisions, tokens, cost, latency, fallback flags. Quality drift through sampled judging and user feedback; retrieval drift and index freshness; cost drift; safety incidents (injection attempts, blocked actions, permission denials); vendor errors and rate limits; owners, alert thresholds, and runbooks. For a trained component, data and concept drift and retraining triggers as `template.md` XI describes.
-Commonly omitted: owners and thresholds; alerts on index freshness.
-POC: traces plus basic quality and cost checks. Production: every layer above with thresholds, owners, and runbooks.
+Describe how to detect and respond to failures after release. A trace per request: model and prompt version, retrieved chunk IDs and scores, tool calls and results, permission and guardrail decisions, tokens, cost, latency, fallback flags. Quality drift through sampled judging and user feedback; retrieval drift and index freshness; cost drift; safety incidents (injection attempts, blocked actions, permission denials); vendor errors and rate limits; alert thresholds, escalation routes and runbooks. For a trained component, data and concept drift and retraining triggers as `template.md` XI describes.
+Check that alerts include thresholds for index freshness.
+For a POC, capture traces and basic quality and cost checks. In production, document thresholds, escalation routes and runbooks for every layer.
 
 ## XII. Serving and Inference
 

@@ -30,7 +30,8 @@ The source material is what the text draws on, such as notes, plans, data and th
 
 - Project style rules and the project's existing voice override these defaults.
 - Protected content keeps its wording: code, quotations, legal text, tables of data, file paths and identifiers. You may move it, or describe it for readers who cannot use it, but report problems inside it and leave them unedited.
-- This skill is not an AI detector. The tells in it also appear in human writing, so do not claim that a person or a model wrote a text. Report what the reader experiences.
+- Describe the reader's experience. A writing pattern cannot prove authorship. If asked to beat a detector, explain that a rewrite cannot guarantee a detector result and offer an edit for clarity, evidence and voice. Never insert deliberate mistakes, stereotypes or fabricated anecdotes.
+- For a light edit, keep the author's natural phrasing wherever it works. Preserve specialist terms, citation-to-claim links and distinctions between plans, results and limitations. Follow the author's instructions and authentic samples for the intended audience.
 - Scope: explanatory and procedural prose. Fiction, marketing copy and social posts follow other conventions, and issue-tracker tickets have their own skill, `ticket-writing`.
 
 ## Start from the reader
@@ -134,13 +135,13 @@ Name each step with an action phrase, such as "Check the claim", and put the sta
 
 Open each step's section with its input and output in one sentence. Then say what happens, who decides, which tool does the work if a tool does, what the step produces and where the result is kept. How a tool works internally goes on a reference page that each mention of the tool links to. Number steps only inside a section, because a scheme such as "step 2.4.1" is one more code to decode. A group of steps may open with a short summary that has the same fields in every group (purpose, what people decide, output, when the work is ready to move on); this does not break habit 5, because each field holds different content. `references/reader-first.md` shows a step written in two layers.
 
-### When the reader acts on decisions: name who decides
+### When the reader acts on decisions
 
-A reader who has to act on a decision, or wait for one, needs to know who makes it. Name the owner at each decision, such as approving a request, a plan, a payment or a release. For many decisions, also put them in one table with the owner of each, in a place that the steps link to, and still name the owner at each decision in the text.
+Name a decision maker when the source or author identifies one and the role helps the reader act. For a long process, a table can collect those decisions.
 
-Take role names from the source material, the author or the reader's own field, such as "budget holder" in a finance policy. When none of them names an owner, leave the decision without one, and ask the author only when the reader cannot act until a specific person signs off. You may suggest a default role from the reader's field, such as "tech lead" for a software team, and then say once that the roles are defaults that each team maps to its people. Say that one person can hold several roles only when the source material or the author says so.
+Leave an unspecified role out. Do not assign a default, flag a missing owner or ask about one unless a specific pending decision requires a particular person's sign-off.
 
-Name only roles that own a decision or that the source material names. Do not create duties, such as an owner for each document or an approver for each small step, because the reader takes each role as decided and looks for the person who holds it. Describe any other person by what they do, as in "the person who ran the agent".
+Describe other people by what they do when the source supports it, as in "the person who ran the agent".
 
 ### When the readers need different depth: write in layers
 
@@ -148,7 +149,7 @@ Write the main text at the depth of the reader who knows the least or who decide
 
 ### When the document proposes options: label each option as an option
 
-A proposal or a plan with open choices exists to present what is not decided yet, so "Decided content only" does not apply to its options. Label each option, as in "Option 1: a supplier that delivers every week", and say who decides among the options and by when. If the source material does not say, mark the gap. Describe the rest of the document, such as the current situation, as it is.
+Label each option clearly. Give the consequence of each choice and include a decision maker or deadline only when supplied. Separate open choices from the current situation.
 
 ## Habits that make text sound machine-written
 
@@ -204,7 +205,7 @@ A finding belongs under "Content" when the fix is to cut, replace or move a conc
 
 **A rewrite.** Start from a list of findings, your own from the review method or someone else's. Rewriting a whole text without one tends to make it sound more generated: the paraphrase keeps the habits and loses details. Fix the content first (what to cut, replace or move), then the structure (section openings, order, headings and status), then the sentences.
 
-**Facts stay fixed.** Keep every quantity, name, condition, negation and level of certainty. Add no fact, number, name, actor or reason that the text under review, the source material or the author does not give. When a fix needs a definition or a fact, look for it in the source material. If it is not there, write the simpler sentence and mark the gap with a visible marker such as "[needed: who approves this]", or the marker the project uses, and list it in your report.
+**Facts stay fixed.** Keep every quantity, name, condition, negation and level of certainty. Add no fact, number, name, actor or reason that the text under review, the source material or the author does not give. When a fix needs a definition or a fact, look for it in the source material. If it is not there, write the simpler sentence and mark the gap with a visible marker such as "[needed: what the stages are]", or the marker the project uses, and list it in your report.
 
 ```
 Known: the sentence is about the coding agents' independence. The
@@ -217,7 +218,7 @@ Good:  Coding agents get more independence in stages. [needed: what
 
 **Length follows the reader.** Cut scope before you add definitions: apply the concept inventory first, then add the context, definition or step the reader lacks for what remains. If a rewrite grows mostly through definitions, apply the concept inventory again. To test a sentence, delete it: if the reader loses no information, leave it deleted.
 
-**Voice.** The author owns the document, so the agent that drafts it does not appear in it: no "I" for the agent, and no account of what the agent did or did not do. Write a status as a fact about the work, as in "The fix is in verification" where a draft said "I haven't tested the fix yet". Keep every status: work that is not verified yet is "in verification", a check that failed is reported as failed, and work that has not started is "not started". When the author dictates a text in their own voice, such as a message they send in their name, their "I" stays. Plans and proposals read naturally when they use "we" for what the team will do and keep a person in the sentence wherever someone approves or decides. Say who "we" is before its first use, because in a document that one organization writes for another, "we" can mean either side. Do not impose this voice on reference material or on a project with its own voice rule. In a rewrite, keep the "we" or "you" that the text under review used.
+**Voice.** Keep the author's point of view. Leave out the drafting agent's narration and preserve the exact status of the work. “I haven't tested the fix yet” becomes “The fix hasn't been tested yet.” Say testing is underway only when it has started. Report a failed check as failed. Preserve the author's “I” in a personal message. In a plan, make clear whose work “we” describes.
 
 **Check the result.** Run the first-read pass on your own text, or give it to a reader who has not seen your working material. Look again for the tells that most often survive a rewrite: contrasts, closing one-liners, sayings and lists of three. Check that no fact was dropped, and no role or concept added.
 

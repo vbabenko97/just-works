@@ -23,7 +23,7 @@ The voice drives the timing: each narration clip is generated **first**, then th
 | Title / section / outro cards | on: product name + tagline, one `## Section` per part of the demo, a call-to-action outro with a QR code when there is a URL |
 | Presenter photo, logo | only if the user provides the files (ask once, in the same question as the URL/scenario); the presenter pill stays off unless they ask for it |
 | Music | `music: auto` (a soft generated ambient bed, ducked under the voice) unless the user supplies a track or says no music |
-| Login | none; if the app needs one, ask for test credentials or a Playwright `storageState` file — never store credentials in the skill or in memory |
+| Login | Prefer a test account with an existing private Playwright storage state. Keep credentials and session files outside the skill, chat and recorded output. |
 
 Ask with AskUserQuestion only when the URL or scenario is missing, or a login is clearly needed. Otherwise go.
 
@@ -33,14 +33,14 @@ Ask with AskUserQuestion only when the URL or scenario is missing, or a login is
 
 ## 2. Install the toolkit (once per session)
 
-The scripts ship next to this SKILL.md (`setup.sh`, `make.sh`, `scenario.py`, `tts.py`, `record.js`, `mix.py`, `check.py`, `draft.py`). Copy them and run setup:
+The scripts ship next to this SKILL.md (`setup.sh`, `make.sh`, `scenario.py`, `tts.py`, `record.js`, `input-text.cjs`, `mix.py`, `check.py`, `draft.py`). Copy them and run setup:
 
 ```bash
-mkdir -p ~/.cache/demo-video/bin && cp <this skill's folder>/{setup.sh,make.sh,scenario.py,tts.py,record.js,mix.py,check.py,draft.py} ~/.cache/demo-video/bin/
+mkdir -p ~/.cache/demo-video/bin && cp <this skill's folder>/{setup.sh,make.sh,scenario.py,tts.py,record.js,input-text.cjs,mix.py,check.py,draft.py} ~/.cache/demo-video/bin/
 chmod +x ~/.cache/demo-video/bin/*.sh && ~/.cache/demo-video/bin/setup.sh
 ```
 
-Skip if `~/.cache/demo-video/bin/draft.py` already exists.
+Refresh the cached scripts together after a skill update. Older parsers can write environment values into `scenario.json`. Skip setup only when the scripts match this version and the dependencies are already installed.
 
 ## 3. The scenario is a plain-text file
 
@@ -111,18 +111,18 @@ Everything ends up in one place: the customer's history.
 - Template: `template: launch | walkthrough | social | mobile | minimal` sets sensible bundles (size, frame, chapters, transitions); any setting written after it overrides.
 - Look: `size` (`1920x1080`, or a preset: `mobile`, `tablet`, `desktop`, `square`, `vertical`), `hd: yes` (retina-sharp, output = 2× the size; slower encode), `frame: yes` (browser floats with rounded corners and a shadow on a gradient tinted with the brand colour; captions sit below it), `title` + `subtitle` (2.5 s intro card), `outro` (closing card — the call-to-action) + `qr: https://…` (QR code under it), `transitions: yes` (0.5 s crossfades between cards and the recording), `brand color` (#hex for the gradient, labels, callouts, highlights and progress bar), `logo: file.png` (watermark, bottom-right), `presenter: bubble` + `photo: me.jpg` (opt-in, off in every template: a pill with the presenter's photo and voice-reactive bars, bottom-left of the recording — it covers part of the page, so only add it when the user asks for it), `chapters` (yes/no: the `#` labels), `recap` (yes/no/auto: a card listing the chapter labels before the outro; auto = shown when there are 3+ chapters and an outro), `progress bar` (yes/no), `highlight clicks` (yes/no: spotlight ring on each click target), `show keys` (yes/no: a badge like `⌘ + K` on every `> press`), `captions` (yes/no), `font` (caption font), `gif` (yes/no). On `size: mobile` the cursor becomes a touch dot.
 - Behaviour: `cookies: dismiss` (auto-dismiss banners after every page load), `typing speed` (ms per char, 55), `pause` (silence after each line, 0.6 s), `locale`, `login state` (Playwright storageState file).
-- Secrets: text in `type`/`fill` can use `$NAME` — it is read from the environment when rendering, so a login step is `> fill "Email" with "$DEMO_USER"` + `> fill "Password" with "$DEMO_PASS"` and the render command is `DEMO_USER=… DEMO_PASS=… make.sh …`. Ask the user for test credentials in chat, pass them only on that command line, never write them in the scenario, the skill or memory. Password fields show dots on screen anyway.
+- For test credentials, use placeholders such as `$DEMO_USER` or `${DEMO_PASS}` in `type` and `fill`. The JSON keeps the placeholder. The recorder resolves it in memory at the point of use. Supply values through the environment using an approved secret mechanism. Never paste them into a prompt, shell command or scenario. Only run trusted scenarios against approved destinations. Visible fields may appear in captures, so use synthetic data and inspect the output before sharing.
 - Voice: `voice`, `engine` (kokoro / openai / elevenlabs / none), `lang`, `speed` (0.95 = calm demo pace), `pronounce` (`Parla=Par-la, Weepo=Wee-po` — how brand names are spoken), `polish` (yes/no: the audio chain below), `sentence pause` (0.35 s), `music` (path to an mp3, or `auto` for a generated soft ambient bed — always ducked under the voice), `music volume` (0.25), `model`, `instructions` (OpenAI voice tone), `stability` / `style` (ElevenLabs).
 Lines starting with `//` are comments.
 
-The scripts also accept the JSON form (`python3 scenario.py scenario.txt` shows it).
+In direct JSON scenarios, `type` and `fill` text stays literal by default, including `$NAME` and `${NAME}`. Set `"expandEnv": true` on an action only when the recorder should read those variables. `python3 scenario.py scenario.txt` marks inputs that contain placeholders and leaves the placeholders in the JSON. A missing variable stops the marked action.
 
 **Voices**:
 - `kokoro` — default, free, local, no key. English (US): `af_heart` (warm, default), `af_bella`, `af_nova`, `af_sky`, `am_michael`, `am_fenrir`, `am_puck`, `am_onyx` (deep). English (UK): `bf_emma`, `bf_isabella`, `bm_george`, `bm_daniel`. French `ff_siwis`; Spanish `ef_dora`/`em_alex`; Italian `if_sara`/`im_nicola`; Portuguese `pf_dora`/`pm_alex`; Japanese `jf_alpha`; Chinese `zf_xiaoxiao`; Hindi `hf_alpha`. The language is set from the voice prefix automatically. **Blends** make a voice unique: `voice: af_heart*0.7+af_sky*0.3`.
 - `openai` — needs `OPENAI_API_KEY`; voices alloy, ash, coral, sage, verse…; `instructions: warm, confident product demo`. Natural in French.
 - `elevenlabs` — needs `ELEVENLABS_API_KEY`; `voice` = voice ID; `stability: 0.5`, `style: 0.2`. Best quality, voice cloning.
 - `none` — silent video (captions still shown).
-Ask the user for a key only when they want OpenAI/ElevenLabs; pass it as an env var for that command only, never write it to a file.
+Use a configured API key only for a provider the user authorized. If a key is required, use the client's secret input and pass it in the process environment.
 
 **What happens to the voice automatically** (all engines): the narration is rewritten for speech before synthesis — `acme.com/pricing` → "acme dot com slash pricing", `$49/month` → "49 dollars per month", `20%` → "20 percent", `2s` → "2 seconds", `v2.5` → "version 2 point 5", `→` → "then", `⌘+K` → "command K", plus the `pronounce` map — and every clip is silence-trimmed, high-passed, given a little presence, lightly compressed and loudness-normalised to −16 LUFS, so clips sound even and "produced" and background music sits under them. Write the narration as it should be *read* (digits, symbols are fine); write brand names in `pronounce` if the first render mispronounces them.
 
@@ -150,7 +150,7 @@ Explore prints every visible button, link and field with its text, and saves `ou
 ~/.cache/demo-video/bin/make.sh scenario.txt out /mnt/user-data/outputs/<name>.mp4
 ```
 
-It runs parse → narration → dry run (checks every target fast) → recording → mix. If a step fails, it prints the step, the target it couldn't find and saves `out/failure.png`: Read it, fix the target or add a `> wait for`, rerun. Re-render only the mix (e.g. captions/music change) with `python3 ~/.cache/demo-video/bin/mix.py out/scenario.json out <file>.mp4`.
+The pipeline parses the scenario, generates narration, checks targets in a dry run, records and mixes the video. On failure, use the step number and any available target details to fix the target or add a `> wait for`. After an environment-backed input the recorder withholds error details and skips `out/failure.png`. Use a fresh output directory so an old screenshot cannot be mistaken for a new one. Re-render only the mix with `python3 ~/.cache/demo-video/bin/mix.py out/scenario.json out <file>.mp4`.
 
 ## 6. Review your own video before delivering (mandatory)
 

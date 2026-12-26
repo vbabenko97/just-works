@@ -34,7 +34,7 @@ def main() -> int:
         payload = {}
 
     cwd = payload.get("cwd") or os.getcwd()
-    project = os.environ.get("CLAUDE_PROJECT_DIR") or cwd
+    project = paths.project_dir(cwd)
     pol = policy_mod.load(project)
     composed = paths.compose_contract(project, pol)
 

@@ -47,8 +47,11 @@ def plugin_root() -> pathlib.Path:
 
 
 def installed_revision() -> str:
-    """For a plugin with no declared version, the manager names the install directory
-    after the source commit, so the directory name is the revision."""
+    """Return the declared version or install-directory identifier.
+
+    A managed Claude cache uses the source commit as its directory name. Development
+    and Codex installs can use another identifier such as ``local`` instead.
+    """
     root = plugin_root()
     try:
         declared = json.loads(
@@ -88,6 +91,18 @@ def plugin_data() -> pathlib.Path:
             else derived
     path.mkdir(parents=True, exist_ok=True)
     return path
+
+
+def project_dir(cwd: str) -> str:
+    """Keep the policy root stable when Codex runs a tool in a subdirectory."""
+    project = os.environ.get("CLAUDE_PROJECT_DIR")
+    if project:
+        return project
+    current = pathlib.Path(cwd).resolve()
+    for folder in (current, *current.parents):
+        if os.path.lexists(folder / policy_mod.MANIFEST_REL) or (folder / ".git").exists():
+            return str(folder)
+    return cwd
 
 
 def repo_identity(project: str) -> str:

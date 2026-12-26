@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import pathlib
+import re
 import sys
 import time
 
@@ -28,10 +29,25 @@ TRACE = pathlib.Path(os.environ.get(
     pathlib.Path.home() / ".claude" / "reliability-trace.jsonl"))
 
 
+def cache_location(
+    executing: pathlib.Path, *, home: pathlib.Path | None = None
+) -> str | None:
+    """Return the plugin cache that contains ``executing``, if any."""
+    home = home or pathlib.Path.home()
+    resolved = executing.resolve()
+    for location, variable in (("claude", "CLAUDE_CONFIG_DIR"), ("codex", "CODEX_HOME")):
+        base = pathlib.Path(os.environ.get(variable) or home / f".{location}")
+        if resolved.is_relative_to((base / "plugins" / "cache").resolve()):
+            return location
+    return None
+
+
 def record(label: str, payload: dict, project: str, **extra) -> None:
     try:
-        executing = str(pathlib.Path(__file__).resolve())
-        cache = str(pathlib.Path.home() / ".claude" / "plugins" / "cache")
+        executing_path = pathlib.Path(__file__).resolve()
+        executing = str(executing_path)
+        location = cache_location(executing_path)
+        revision = paths.installed_revision()
         row = {
             "wall": time.strftime("%Y-%m-%dT%H:%M:%S"),
             "label": label,
@@ -46,8 +62,12 @@ def record(label: str, payload: dict, project: str, **extra) -> None:
             "plugin_root": str(paths.plugin_root()),
             "plugin_data": str(paths.plugin_data()),
             "executing_file": executing,
-            "under_cache": executing.startswith(cache),
-            "revision": paths.installed_revision(),
+            "cache_location": location,
+            "under_cache": location is not None,
+            "revision": revision,
+            "revision_is_git_oid": bool(
+                re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", revision)
+            ),
             "source_marker": SOURCE_MARKER,
         }
         row.update(extra)

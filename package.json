@@ -28,7 +28,10 @@
     "CLAUDE-CHAT.md",
     "AGENTS.md",
     "LICENSE",
-    "!**/__pycache__/"
+    "!**/__pycache__/",
+    "!**/*-workspace/**",
+    "!**/msca-*/references/*-context.md",
+    "!**/msca-*/references/voice-profile.md"
   ],
   "engines": {
     "node": ">=18.0.0"

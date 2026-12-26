@@ -10,7 +10,7 @@ Search likely locations and names:
 - Files containing `design`, `architecture`, `proposal`, `prd`, `rfc`, `adr`, `experiment`, `evaluation`, `metrics`, `monitoring`, `runbook`.
 - Issue/PR templates or contribution docs when the repo has no dedicated design folder.
 
-If no formal doc is found in the repo and the user has not provided one, apply the Formal Doc Gate in `review-workflow.md`: ask the user where it lives; unattended, proceed repo-only with the missing-doc caveat at the top of the report. Do not assume absence.
+If no design document is available, follow the repo-only procedure in [the review workflow](review-workflow.md). Separate observations from assumptions about intent.
 
 ## What To Inspect In Code
 
@@ -41,19 +41,6 @@ Useful finding patterns:
 - Doc says fallback exists; code has no fallback path or untested fallback.
 - Repo has useful safeguards absent from the doc, making the design hard to review or maintain.
 
-## Repo-Only Mode
-
-Entered only after explicit user confirmation that no formal doc exists — or, when running unattended with no user to ask, entered directly with the missing-doc caveat at the top of the report.
-
-Report structure changes:
-
-- Add `Doc status: no formal doc confirmed by user` (or `unattended run, doc location unconfirmed`).
-- Add `Inferred assumptions` with each assumption labeled.
-- Add a severity-labeled `missing design-doc risk` finding to the findings list if the repo is mature enough that lack of a doc creates coordination or maintenance risk.
-- Grade from repo evidence, but mark dimensions that cannot be fairly graded without a design artifact.
-
-Do not penalize early prototypes for missing a polished doc. Do penalize production or multi-person projects when core decisions exist only in code and memory.
-
 ## Evidence References
 
 When possible, cite files and lines. If the relevant artifact is external or unavailable, state that explicitly and grade the uncertainty rather than inventing evidence.
@@ -62,4 +49,3 @@ Good evidence phrasing:
 
 - `docs/design.md:42` defines a 30-day prediction horizon, but `src/split.py:18` validates on same-day labels.
 - `configs/train.yaml:12` sets the model objective, but no document maps this loss to the business cost.
-- No design doc was found in-repo; user confirmed none exists, so the repo-only audit assumes the CLI entry points define the intended workflow.

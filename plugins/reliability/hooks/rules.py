@@ -28,6 +28,7 @@ import os
 import pathlib
 import re
 import shlex
+import unicodedata
 from collections.abc import Iterator
 
 import shell
@@ -313,25 +314,57 @@ def mentions_universal(text: str, extra: tuple[str, ...] = ()) -> str | None:
     return None
 
 
-def universal_protected_path(abs_path: str, project: str) -> str | None:
-    """The matching universal entry for a resolved path, or None. Symlinks are
-    resolved first: a link is not a way around a protected destination."""
-    resolved = os.path.realpath(abs_path)
-    for base, entries in ((project, UNIVERSAL_PROJECT),
-                          (str(pathlib.Path.home()), UNIVERSAL_HOME)):
-        try:
-            rel = os.path.relpath(resolved, os.path.realpath(base)).replace(os.sep, "/")
-        except ValueError:
-            continue
-        if rel == ".." or rel.startswith("../"):
-            continue
+def _same_entry(candidate: pathlib.Path, protected: pathlib.Path) -> bool:
+    """Compare directory entries without following a final symlink."""
+    if candidate == protected:
+        return True
+    if unicodedata.normalize("NFD", str(candidate)).casefold() != unicodedata.normalize(
+        "NFD", str(protected)
+    ).casefold():
+        return False
+
+    # A patch can create a missing file or directory. Check how the nearest
+    # existing ancestor handles case without creating a probe on disk.
+    while not os.path.lexists(candidate) and not os.path.lexists(protected):
+        candidate, protected = candidate.parent, protected.parent
+    if candidate == protected:
+        while candidate.name == candidate.name.swapcase():
+            if candidate == candidate.parent:
+                return os.path.normcase("A") == os.path.normcase("a")
+            candidate = candidate.parent
+        protected = candidate.with_name(candidate.name.swapcase())
+    try:
+        return os.path.samestat(candidate.lstat(), protected.lstat())
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+
+
+def protected_entry(abs_path: str, base: str, entries: tuple[str, ...]) -> str | None:
+    """Check both the directory entry a rename can replace and its destination."""
+    if not entries:
+        return None
+    directory, name = os.path.split(abs_path)
+    root = os.path.realpath(base)
+    for target, parent in (
+        (abs_path, base),
+        (os.path.join(os.path.realpath(directory), name), root),
+        (os.path.realpath(abs_path), root),
+    ):
+        path = pathlib.Path(os.path.abspath(target))
         for entry in entries:
+            protected = pathlib.Path(parent, entry)
+            candidate = path
             if entry.endswith("/"):
-                if rel == entry.rstrip("/") or rel.startswith(entry):
-                    return entry
-            elif rel == entry:
+                candidate = pathlib.Path(*path.parts[:len(protected.parts)])
+            if _same_entry(candidate, protected):
                 return entry
     return None
+
+
+def universal_protected_path(abs_path: str, project: str) -> str | None:
+    return protected_entry(abs_path, project, UNIVERSAL_PROJECT) or protected_entry(
+        abs_path, str(pathlib.Path.home()), UNIVERSAL_HOME
+    )
 
 
 def protected_hit(segment: str, project: str,
@@ -819,19 +852,22 @@ ARGUMENT = r"[^()]"
 for _ in range(4):  # one character, or a call inside the argument list
     ARGUMENT = rf"(?:[^()]|\({ARGUMENT}*\))"
 WRITE_MODE = r"\s*(?:mode\s*=\s*)?['\"][wax][bt+]{0,2}['\"]"
-INLINE_SIDE_EFFECT = re.compile(
-    rf"(\bopen\s*\({ARGUMENT}*?,{WRITE_MODE}|\.open\s*\({WRITE_MODE}|"
-    r"write_text|writelines|write_bytes|makedirs|\bmkdir\b|copyfile|copytree|copy2|"
-    r"copymode|writeFileSync|appendFileSync|mkdirSync|renameSync|"
-    r"\bos\.(system|exec|remove|rmdir|rename|replace)|(?<![.\w])system\(|subprocess|popen|"
-    r"pty\.spawn|"
-    r"\bexec\s*\(|\beval\s*\(|\.exec_(run|command)\(|\brunpy\.|shutil\.|rmtree|"
-    r"Path\([^)]*\)\.(touch|rename|replace)|\.rename\(\w+\.with_|\bunlink|\.rmdir\(|"
-    r"fs\.rm|rmSync|File\.(write|delete|rename)|FileUtils)")
-# The part of INLINE_SIDE_EFFECT that only creates or overwrites files and directories.
 INLINE_WRITE = re.compile(
     rf"(\bopen\s*\({ARGUMENT}*?,{WRITE_MODE}|\.open\s*\({WRITE_MODE}|"
     r"write_text|writelines|write_bytes|makedirs|\bmkdir\b)")
+INLINE_OTHER_EFFECT = re.compile(
+    r"(copyfile|copytree|copy2|copymode|writeFileSync|appendFileSync|mkdirSync|renameSync|"
+    r"\bos\.(system|exec|remove|rmdir|rename|replace|chmod|chown|lchown|utime|"
+    r"symlink|link|mkfifo|mknod|truncate|posix_spawn|spawn)|(?<![.\w])system\(|"
+    r"subprocess|popen|"
+    r"\b(?:requests|httpx)\.(?:get|head|post|put|delete|patch|request)\s*\(|"
+    r"\b(?:urlopen|urlretrieve|socket\.create_connection)\s*\(|"
+    r"pty\.spawn|"
+    r"\bexec\s*\(|\beval\s*\(|\.exec_(run|command)\(|\brunpy\.|shutil\.|rmtree|"
+    r"Path\([^)]*\)\.(touch|rename|replace|chmod|lchmod|symlink_to|hardlink_to)|"
+    r"\.(chmod|lchmod|symlink_to|hardlink_to)\(|\.rename\(\w+\.with_|\bunlink|\.rmdir\(|"
+    r"fs\.rm|rmSync|File\.(write|delete|rename)|FileUtils)")
+INLINE_SIDE_EFFECT = re.compile(INLINE_WRITE.pattern + "|" + INLINE_OTHER_EFFECT.pattern)
 # The verdict for an inline Python program whose only side effect is writing files. The
 # engine refuses it under a repository policy and allows it elsewhere: without a policy a
 # local script may write the same files, as may the same program in a here-document.
@@ -845,8 +881,8 @@ INSTALLER_MODULES = {"pip"}
 def writes_files_only(program: str) -> bool:
     """Whether the side effects of an inline program are file writes alone, and none of
     them names protected configuration."""
-    return not INLINE_SIDE_EFFECT.search(INLINE_WRITE.sub(" ", program)) \
-        and mentions_universal(program) is None
+    # Inspect the original arguments too. Computing a filename may itself run code.
+    return not INLINE_OTHER_EFFECT.search(program) and mentions_universal(program) is None
 
 
 def inline_verdict(segment: str, recurse):

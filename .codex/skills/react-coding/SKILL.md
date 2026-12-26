@@ -45,7 +45,10 @@ Before writing `useEffect`, walk this list:
 useEffect(() => {
   const controller = new AbortController();
   fetch(`/api/users/${userId}`, { signal: controller.signal })
-    .then(r => r.json())
+    .then(r => {
+      if (!r.ok) throw new Error(`Request failed: ${r.status}`);
+      return r.json();
+    })
     .then(setUser)
     .catch(e => { if (e.name !== "AbortError") setError(e); });
   return () => controller.abort();

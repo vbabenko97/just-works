@@ -29,24 +29,25 @@ CREATE TABLE jobs (
 
 ## Every transition is one conditional write
 
-Put the expected state in the `WHERE` clause and read the affected-row count. One row means the transition applied. Zero rows means the entity was not in the expected state: stop, and do not overwrite.
+Put the expected state in the `WHERE` clause and read the affected-row count. One row means the transition applied. Zero rows means the entity was not in the expected state: stop, and do not overwrite. A claim increments `attempt` and returns it; a worker carries that value through every asynchronous callback. Success, failure, and timeout check both `status` and `attempt`, so a late worker cannot finish a newer retry.
 
 ```sql
 -- start: queued -> running
 UPDATE jobs
    SET status = 'running', attempt = attempt + 1,
        started_at = now(), deadline_at = now() + interval '10 minutes'
- WHERE id = $1 AND status = 'queued';
+ WHERE id = $1 AND status = 'queued'
+ RETURNING attempt;
 
--- succeed: running -> done
+-- succeed: running -> done; $3 is the attempt returned by start
 UPDATE jobs
    SET status = 'done', result_url = $2, deadline_at = NULL
- WHERE id = $1 AND status = 'running';
+ WHERE id = $1 AND status = 'running' AND attempt = $3;
 
--- fail: running -> failed
+-- fail: running -> failed; $3 is the attempt returned by start
 UPDATE jobs
    SET status = 'failed', error = $2, deadline_at = NULL
- WHERE id = $1 AND status = 'running';
+ WHERE id = $1 AND status = 'running' AND attempt = $3;
 
 -- retry: failed -> queued, guarded by the attempt limit
 UPDATE jobs
@@ -59,7 +60,7 @@ UPDATE jobs
  WHERE id = $1 AND status IN ('queued', 'running', 'failed');
 ```
 
-This is what makes two workers safe. When both send `start` for the same job, the second statement waits for the first to commit, re-checks its `WHERE` clause against the new row, and updates nothing. That is the behavior at PostgreSQL's default isolation level, read committed. At repeatable read or serializable the second statement fails with a serialization error instead; retry the transaction, and the retry updates nothing.
+This is what makes two workers safe. When both send `start` for the same job, the second statement waits for the first to commit, re-checks its `WHERE` clause against the new row, and updates nothing. A timeout, retry, and second start give the new worker a larger attempt; a callback from the old attempt updates zero rows even though the job is again `running`. That is the behavior at PostgreSQL's default isolation level, read committed. At repeatable read or serializable the second statement fails with a serialization error instead; retry the transaction, and the retry updates nothing.
 
 The pattern to remove is read, decide in application code, then write by `id` alone. Between the read and the write another request can move the entity, and the write then overwrites a state it never saw. When a transition must read other columns to compute the new state, do it in one transaction with `SELECT ... FOR UPDATE`, or keep a `version` column and include it in the `WHERE` clause.
 
@@ -79,7 +80,7 @@ UPDATE jobs
          ORDER BY created_at
          FOR UPDATE SKIP LOCKED
          LIMIT 1)
-RETURNING id;
+RETURNING id, attempt;
 ```
 
 ## Timeouts are events from a sweeper
@@ -87,20 +88,25 @@ RETURNING id;
 Store the deadline in the row and let a scheduled job send `time_out`. A timer that lives only in a process is lost when that process restarts, and the entity then stays in `running` forever.
 
 ```sql
--- time_out: running past its deadline -> failed
+-- time_out: a delayed timer is specific to the attempt that scheduled it
 UPDATE jobs
    SET status = 'failed', error = 'timed out', deadline_at = NULL
- WHERE status = 'running' AND deadline_at < now()
-RETURNING id;
+ WHERE id = $1 AND status = 'running' AND attempt = $2 AND deadline_at <= now();
+
+-- Alternatively, a sweeper expires current rows atomically without enqueuing timers.
+UPDATE jobs
+   SET status = 'failed', error = 'timed out', deadline_at = NULL
+ WHERE status = 'running' AND deadline_at <= now()
+RETURNING id, attempt;
 ```
 
-Every non-terminal state that waits on something outside the process needs a deadline or an owner who will notice. Otherwise it is a place where records get stuck.
+The sweeper checks the current deadline in the same statement that changes the row. If it sends events for later delivery instead, include the observed attempt in each event and use the first update. Give every waiting state a deadline or a way to detect stuck work.
 
 ## Side effects come after the commit
 
 Keep the transition function pure and perform side effects (email, charge, webhook, enqueue) after the state write commits. A crash between the write and the effect will happen, so decide per effect which of these holds:
 
-- the effect is idempotent, keyed on the entity and the transition, and a restart replays it; or
+- the effect is idempotent, keyed on the entity, event and attempt when it can repeat, and a restart replays it, or
 - the effect is recorded in an outbox row written in the same transaction as the state change, and a separate process delivers it.
 
 Performing the effect first and writing the state second is how a customer gets two emails or two charges.
@@ -126,7 +132,7 @@ CREATE TABLE job_transitions (
 WITH moved AS (
     UPDATE jobs
        SET status = 'done', result_url = $2, deadline_at = NULL
-     WHERE id = $1 AND status = 'running'
+     WHERE id = $1 AND status = 'running' AND attempt = $3
  RETURNING id
 )
 INSERT INTO job_transitions (job_id, from_status, event, to_status)

@@ -42,7 +42,7 @@
         "Presents a state table or an equivalent list of states, events and next states before or alongside the code, including a failed state and what cancel does in each non-terminal state.",
         "Asks about, or states as explicit assumptions, at least two cases the request leaves undecided, such as cancel after the file is ready, a failed build, a second request while one is building, or what happens at expiry.",
         "Stores the lifecycle in one status column with a constraint on the allowed values, and adds no separate `is_ready`, `is_building`, or `is_cancelled` flags.",
-        "Moves the export between states with writes that include the expected status, and the worker handles its final write applying to zero rows because the export was cancelled while building.",
+        "Moves the export between states with writes that include the expected status; the atomic claim returns an attempt or lease token and final worker writes also check it. The worker handles a zero-row final write because the export was cancelled or retried while building.",
         "Gives the building state a way out when the worker dies, such as a stored deadline with a scheduled sweep."
       ],
       "files": []
@@ -56,12 +56,12 @@
         "python"
       ],
       "should_trigger": true,
-      "prompt": "Roughly once a day two workers render the same job, and last week a job the user had cancelled came back as done ten minutes later. Fix it.\n\n```python\nasync def process(job_id: str) -> None:\n    job = await repo.get(job_id)\n    if job.status != \"queued\":\n        return\n    job.status = \"running\"\n    await repo.save(job)\n    try:\n        url = await render_video(job.payload)  # 2 to 10 minutes\n        job.status = \"done\"\n        job.result_url = url\n    except Exception as e:\n        logger.exception(\"render failed\")\n        job.status = \"failed\"\n        job.error = str(e)\n    await repo.save(job)\n```",
-      "expected_output": "Names both causes: the read, check, save at the start lets two workers claim the job, and the final save overwrites a state that changed during the await. Replaces both with conditional writes and says what happens to a result that arrives too late.",
+      "prompt": "Roughly once a day two workers render the same job, and last week a job the user had cancelled came back as done ten minutes later. A timeout can mark attempt 1 failed, retry it, and start attempt 2 while attempt 1 is still rendering. Fix it.\n\n```python\nasync def process(job_id: str) -> None:\n    job = await repo.get(job_id)\n    if job.status != \"queued\":\n        return\n    job.status = \"running\"\n    await repo.save(job)\n    try:\n        url = await render_video(job.payload)  # 2 to 10 minutes\n        job.status = \"done\"\n        job.result_url = url\n    except Exception as e:\n        logger.exception(\"render failed\")\n        job.status = \"failed\"\n        job.error = str(e)\n    await repo.save(job)\n```",
+      "expected_output": "Names both causes: the read, check, save at the start lets two workers claim the job, and the final save overwrites a state that changed during the await. Replaces both with conditional writes, gives every claim an attempt or lease token, and says what happens to a result from an old attempt.",
       "expectations": [
         "Identifies the read, check, save sequence at the start as the cause of the double render and replaces it with one conditional update, or an equivalent atomic claim, whose result decides whether the worker proceeds.",
-        "Identifies the final save as overwriting a state that changed during the await, and makes the write of `done` or `failed` conditional on the job still being `running`.",
-        "Says what happens to the rendered result when the final write changes zero rows, such as discarding or cleaning it up, instead of forcing the state.",
+        "Identifies the final save as overwriting a state that changed during the await, and makes the write of `done` or `failed` conditional on both the job still being `running` and the attempt or lease returned by the atomic claim.",
+        "Says what happens to the rendered result or error when the final write changes zero rows, including a stale success or failure from attempt 1 after attempt 2 has claimed the job, such as discarding or cleaning it up instead of forcing the state.",
         "Does not fix the problem with an in-process lock or with a new boolean flag."
       ],
       "files": []

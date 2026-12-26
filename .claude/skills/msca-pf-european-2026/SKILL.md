@@ -1,6 +1,7 @@
 ---
 name: msca-pf-european-2026
-description: Draft, review, red-team, and final-audit Horizon Europe MSCA Postdoctoral Fellowships 2026 European Fellowship applications. Use for HORIZON-MSCA-2026-PF-01-01 eligibility and mobility checks, Part A/Part B consistency, proposal concept development, Excellence/Impact/Implementation drafting, training and two-way knowledge transfer, career development, dissemination/exploitation/communication, open science, gender/diversity, ethics, work packages, milestones, risks, evaluator scoring, page/compliance checks, and submission-readiness reviews. Especially suited to medical imaging, clinical AI, health data, and MedUni Vienna/TEMPO-PET contexts, but reusable for any 2026 European PF. Not for evaluator-style scoring and repair prioritization of a finished draft — use `msca-pf-2026-reviewer` for that.
+disable-model-invocation: true
+description: This skill should be used only when the user explicitly asks to draft, red-team, or final-audit a Horizon Europe MSCA Postdoctoral Fellowships 2026 European Fellowship application. It covers HORIZON-MSCA-2026-PF-01-01 eligibility and mobility checks, Part A/Part B consistency, proposal concept development, Excellence/Impact/Implementation drafting, training and two-way knowledge transfer, career development, dissemination/exploitation/communication, open science, gender/diversity, ethics, work packages, milestones, risks, and page/compliance checks. It routes evaluator-style scoring and repair prioritization of an existing draft to `msca-pf-2026-reviewer`.
 ---
 
 # MSCA-PF European 2026
@@ -8,7 +9,6 @@ description: Draft, review, red-team, and final-audit Horizon Europe MSCA Postdo
 ## When NOT to use
 
 - Evaluator-style scoring, score-loss mapping, and repair prioritization of an existing draft — use `msca-pf-2026-reviewer` (this skill's reviewer pair), which owns the critique and output format. The REVIEW workflow below is the fallback for when that skill is unavailable or when review is one mode inside a larger drafting session.
-- Line-level voice work on text that already exists — de-AI-ing, naturalizing, or compressing prose to B2-C1 register without changing the proposal's substance — use `msca-text-humanizer`.
 - Non-MSCA funding applications, or MSCA calls other than the 2026 Postdoctoral Fellowship.
 
 ## Operating principle
@@ -31,6 +31,8 @@ Treat 2026 rules as time-sensitive. Before asserting a deadline, eligibility con
 4. If a newer official source conflicts with a bundled reference, use the newer official source, state the date/version, and flag the bundled reference as stale.
 5. Use NCP or host Research Service guidance for applicant-specific administrative interpretation, but distinguish it from the legal call text.
 6. Use peer-reviewed methodological sources for scientific design. Do not use blogs or consultancy advice to override official call rules.
+
+The 2026 call is closed. Treat bundled 2026 material as a historical baseline for reviewing that application only. Do not use it to decide a later call without checking the current official call and template.
 
 For scientific novelty or “first” claims, search the current literature before strengthening the claim. Prefer “to our knowledge” unless a defensible search supports an absolute claim.
 
@@ -75,6 +77,8 @@ Rules:
 - Make Impact causal: activity -> output -> uptake/outcome -> longer-term impact. Do not leap from “paper published” to societal transformation.
 - Make Implementation internally consistent: objective -> WP -> task -> deliverable -> milestone -> risk -> fallback -> person-month effort.
 - Treat open science, gender/diversity, ethics, and data governance as research-design issues where relevant, not decorative compliance paragraphs.
+- For a line-level rewrite, preserve factual claims, official headings, citations, dates, numbers, and criterion coverage. Do not promise detector evasion, add intentional errors, or reduce length by removing evidence needed for evaluation.
+- Under page pressure, cut generic scene-setting, repeated criterion claims, adjective chains, ceremonial fellowship language, and vague claims duplicated by evidence. Preserve objectives, the gap, method, training, transfer, career case, impact chain, work plan, risks, and host capacity.
 - Use the medical-imaging checklist in `references/medical-imaging-red-team.md` for clinical imaging/AI proposals.
 
 ## REVIEW workflow
@@ -150,13 +154,7 @@ Load `references/final-submission-audit.md`. A green gate requires all of the fo
 - the latest portal export has been checked, not an older copy;
 - all files correspond to the same intended submission version.
 
-Return **GREEN**, **AMBER**, or **RED** with a short reason. Never call a proposal submission-ready merely because it reads well.
-
-## Project-specific TEMPO-PET context
-
-When the user is working on the current MedUni Vienna medical-imaging proposal, load `references/tempo-pet-context.md`. Treat that file as a dated context snapshot, not permanent truth. Re-derive status from newer uploaded files or correspondence before making a final decision.
-
-The context is useful for proposal-specific review, but the skill itself must remain usable for other European PF proposals.
+Use the [readiness verdict](references/final-submission-audit.md#verdict) and give a short reason. Polished prose alone cannot establish submission readiness.
 
 ## Output style
 

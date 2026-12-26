@@ -41,6 +41,10 @@ Default EAC approximations:
 - Add annualized mandatory fees and predictable penalties as a percentage of balance.
 - For 0% installments, BNPL, rent, insurance, and taxes, EAC can still be high if missed-payment penalties, service lapse, eviction, tax liens, or legal costs are likely. Explain this instead of pretending 0% means harmless.
 
+`scripts/prioritize_debts.py` reads bare values from `0` through `1` as fractions (`0.249` = 24.9%). It reads larger bare values as percentages (`24.9` and `24,9` = 24.9%). A trailing `%` always denotes a percentage, so enter `1%` for one percent. JSON numbers can use exponent notation. Text accepts one decimal separator, `.` or `,`, with an optional leading zero (`.5%` and `,5%` both mean 0.5%).
+
+Blank APR excludes interest from the estimate and adds an unknown-APR risk flag. An explicit zero rate adds no such flag. An invalid, negative, boolean or non-finite rate stops the calculation before any ranking is printed. The error identifies the field (`apr` or its fallback `interest_rate`) and the record number without printing the value. Count records from 1, excluding the CSV header.
+
 ## Fire-first triage
 Before ranking by interest rate, identify urgent hazards:
 

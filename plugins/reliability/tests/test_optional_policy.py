@@ -44,6 +44,7 @@ UNIVERSAL = [
     ("git diff --stat HEAD~1", "allow", "allow"),
     ("rg --files-with-matches TODO", "allow", "allow"),
     ("python3 -c 'print(1 + 1)'", "allow", "allow"),
+    ("python3 -c \"print(open('r.txt').read())\"", "allow", "allow"),
     ("cat README.md", "allow", "allow"),
     ("git add -A", "allow", "allow"),
     # the same operations behind a pipe, a file, a variable, a quote or another spelling
@@ -83,6 +84,14 @@ UNIVERSAL = [
     ("python3 -c \"import subprocess; open('a', 'w'); subprocess.run(['ls'])\"",
      "deny", "deny"),
     ("python3 -c \"import os; open('a', 'w'); os.remove('b')\"", "deny", "deny"),
+    ("python3 -c \"import os; open('a', 'w').write('x'); os.chmod('a', 0o600)\"",
+     "deny", "deny"),
+    ("python3 -c \"open(subprocess.check_output(['name']), 'w')\"", "deny", "deny"),
+    ("python3 -c \"import requests; open('a', 'w').write(requests.get(url).text)\"",
+     "deny", "deny"),
+    ("python3 -c \"import os; open('a', 'w').write('x'); os.symlink('a', 'b')\"",
+     "deny", "deny"),
+    ("python3 -c \"Path('a').write_text('x'); Path('a').symlink_to('b')\"", "deny", "deny"),
     ("node -e \"require('fs').writeFileSync('a', 'y')\"", "deny", "deny"),
     # one recursive removal is allowed: folders named in full under /tmp
     ("rm -rf /tmp/jw-fix", "allow", "allow"),
@@ -169,6 +178,7 @@ POLICY = [
     ("python3 - <<'EOF' > scripts/verify/x.py\nprint(1)\nEOF", "allow", "deny"),
     # so is an inline Python program whose only side effect is writing files
     ("python3 -c \"open('a', 'wt')\"", "allow", "deny"),
+    ("python3 -c \"open('out.txt', 'w').write('x')\"", "allow", "deny"),
     ("python3 -c \"from pathlib import Path; Path('out').mkdir(); "
      "Path('out/a.txt').write_text('x')\"", "allow", "deny"),
     ("python3 -c \"import json; json.dump({'a': 1}, open('out.json', 'w'))\"",

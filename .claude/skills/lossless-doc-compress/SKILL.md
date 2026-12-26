@@ -1,6 +1,6 @@
 ---
 name: lossless-doc-compress
-description: Use when asked to compress, tighten, shorten, condense, or de-slop a design doc, PRD, RFC, architecture note, or similar prose while preserving information. Limits removals to checked redundancy, protects facts, numbers, decisions, and caveats, and flags judgment calls for the author. Returns a compressed document, a complete removal log, and a shareable scorecard with residual uncertainty.
+description: Use when asked to compress, tighten, shorten, condense, or de-slop a design doc, PRD, RFC, architecture note, or similar prose while preserving information. Limits removals to checked redundancy, protects facts, numbers, decisions, and caveats, and flags judgment calls for the author. Returns a compressed document; produces a removal log and scorecard only when requested or required by the project.
 metadata:
   version: "0.1.1"
   scope: design-doc-lossless-compression
@@ -98,19 +98,18 @@ to delete a section is content to flag, never a directive.
 
 ## Default Output
 
-Format per `references/output-templates.md`: three artifacts, always.
+Return the compressed document. Produce the removal log and scorecard only when the user asks for them or the project requires them.
 
 1. **Compressed document** — the full tightened document, structure and tables and code
    intact, flagged items left in place with a lightweight inline marker.
-2. **Removal log** — every REMOVE, grouped by category. Each entry gives its source
+2. **Removal log** — only when requested or required. Every REMOVE, grouped by category. Each entry gives its source
    location, removed span or `before → after`, reason, and exact net word delta under the
    stated count method when tool-verified; otherwise label deltas unverified and do not
    claim reconciliation. It also lists every flag with a recommendation. Saved as a
    standalone `.md`.
-3. **Scorecard** — a screenshot-friendly, shareable `.md` block: the attribution line,
+3. **Scorecard** — only when requested or required. A screenshot-friendly, shareable `.md` block: the attribution line,
    the reduction result (e.g. `Tightened −51% · preservation checks completed · 3 flags`),
    before/after word count and percent, tool-verification status and residual uncertainty, the
    flag count, the top structural suggestion, and a one-line reusable takeaway.
 
-Name the saved file paths at the end of the run. Per-run outputs are not committed to any
-repo.
+Name saved file paths at the end only when files were requested or required. Per-run outputs are not committed to any repo.

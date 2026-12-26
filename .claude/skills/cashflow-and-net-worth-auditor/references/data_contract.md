@@ -2,6 +2,10 @@
 
 Use this contract when transforming user-provided finance data into a normalized structure for repeatable monthly, quarterly, or annual audits.
 
+## Unresolved numeric inputs
+
+Reconcile a `[NEEDS_REVIEW]` marker in a numeric input against the original source before calculating totals. The calculator stops with exit status 3 and leaves any existing report untouched if a number it needs still carries the marker. It accepts a confirmed zero. A marker confined to a description does not invalidate a separate confirmed amount.
+
 ## Preferred JSON Shape
 
 ```json

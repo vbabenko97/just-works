@@ -15,22 +15,43 @@ import argparse
 import csv
 import json
 import math
-from dataclasses import dataclass, asdict
+import re
+from collections.abc import Iterable
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Iterable
-
+from typing import Any
 
 HIGH_COST_THRESHOLD = 0.08
 MEDIUM_COST_THRESHOLD = 0.04
 
 
-def _float(value: Any, default: float = 0.0) -> float:
-    if value is None or value == "":
-        return default
+class InvalidRate(ValueError):
+    """A debt record contains an invalid rate in the named field."""
+
+
+def parse_apr(value: object) -> float:
+    """Return APR as a fraction using the documented decimal-separator rules."""
+    if value is None:
+        return 0.0
+    percent = False
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return 0.0
+        percent = text.endswith("%")
+        number = text.removesuffix("%").strip()
+        if not re.fullmatch(r"(?:\d+(?:[.,]\d+)?|[.,]\d+)", number):
+            raise ValueError("Invalid APR format")
+        value = number.replace(",", ".")
+    elif isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError("APR must be a number or a decimal string")
     try:
-        return float(str(value).strip().replace("%", "")) / (100.0 if "%" in str(value) else 1.0)
-    except ValueError:
-        return default
+        parsed = float(value)
+    except OverflowError:
+        raise ValueError("APR is out of range") from None
+    if not math.isfinite(parsed) or parsed < 0:
+        raise ValueError("APR must be finite and nonnegative")
+    return parsed / 100 if percent or parsed > 1 else parsed
 
 
 def _money(value: Any, default: float = 0.0) -> float:
@@ -75,7 +96,9 @@ class RankedObligation:
     priority_score: float
 
 
-def effective_annual_cost(balance: float, apr: float, annual_fees: float, annual_penalties: float) -> float:
+def effective_annual_cost(
+    balance: float, apr: float, annual_fees: float, annual_penalties: float
+) -> float:
     if balance <= 0:
         return 0.0
     baseline = max(apr, 0.0)
@@ -85,7 +108,13 @@ def effective_annual_cost(balance: float, apr: float, annual_fees: float, annual
 
 
 def classify(eac: float, urgent: bool, risky_type: str) -> str:
-    risky = risky_type.lower() in {"credit card", "payday", "overdraft", "microloan", "bnpl"}
+    risky = risky_type.lower() in {
+        "credit card",
+        "payday",
+        "overdraft",
+        "microloan",
+        "bnpl",
+    }
     if urgent or risky or eac >= HIGH_COST_THRESHOLD:
         return "high-cost"
     if eac >= MEDIUM_COST_THRESHOLD:
@@ -97,7 +126,14 @@ def rank_item(row: dict[str, Any]) -> RankedObligation:
     name = str(row.get("name") or row.get("debt") or "unnamed obligation").strip()
     obligation_type = str(row.get("type") or "other").strip().lower()
     balance = _money(row.get("balance"))
-    apr = _float(row.get("apr") if row.get("apr") not in (None, "") else row.get("interest_rate"))
+    apr_field = "apr" if row.get("apr") not in (None, "") else "interest_rate"
+    apr_value = row.get(apr_field)
+    try:
+        apr = parse_apr(apr_value)
+    except (TypeError, ValueError):
+        raise InvalidRate(
+            f"field {apr_field} requires a finite nonnegative number or percentage"
+        ) from None
     minimum_payment = _money(row.get("minimum_payment"))
     annual_fees = _money(row.get("annual_fees"))
     annual_penalties = _money(row.get("annual_penalties"))
@@ -108,17 +144,22 @@ def rank_item(row: dict[str, Any]) -> RankedObligation:
     status = str(row.get("status") or "").strip().lower()
     currency = str(row.get("currency") or "").strip().upper()
     income_currency = str(row.get("income_currency") or "").strip().upper()
-    fx_risk = _bool(row.get("fx_risk")) or bool(currency and income_currency and currency != income_currency)
+    fx_risk = _bool(row.get("fx_risk")) or bool(
+        currency and income_currency and currency != income_currency
+    )
 
     eac = effective_annual_cost(balance, apr, annual_fees, annual_penalties)
     urgent = (
         days_late > 0
         or due_in_days <= 7
         or status in {"late", "delinquent", "collections", "legal", "default"}
-        or obligation_type in {"rent", "tax", "insurance", "utility"} and due_in_days <= 14
+        or obligation_type in {"rent", "tax", "insurance", "utility"}
+        and due_in_days <= 14
     )
 
     risk_flags: list[str] = []
+    if apr_value is None or not str(apr_value).strip():
+        risk_flags.append("APR unknown, interest excluded from estimate")
     if urgent:
         risk_flags.append("urgent deadline or delinquency")
     if secured:
@@ -167,7 +208,9 @@ def load_rows(path: Path) -> list[dict[str, Any]]:
         if isinstance(data, dict):
             data = data.get("debts") or data.get("obligations") or []
         if not isinstance(data, list):
-            raise ValueError("JSON input must be a list or an object with debts/obligations list")
+            raise ValueError(
+                "JSON input must be a list or an object with debts/obligations list"
+            )
         return [dict(item) for item in data]
     if path.suffix.lower() == ".csv":
         with path.open("r", encoding="utf-8-sig", newline="") as f:
@@ -176,15 +219,26 @@ def load_rows(path: Path) -> list[dict[str, Any]]:
 
 
 def summarize(items: Iterable[RankedObligation]) -> dict[str, Any]:
-    ranked = sorted(items, key=lambda item: (-item.priority_score, -item.effective_annual_cost, item.balance))
+    ranked = sorted(
+        items,
+        key=lambda item: (
+            -item.priority_score,
+            -item.effective_annual_cost,
+            item.balance,
+        ),
+    )
     return {
         "recommended_order": [asdict(item) for item in ranked],
         "totals": {
             "balance": round(sum(item.balance for item in ranked), 2),
             "minimum_payments": round(sum(item.minimum_payment for item in ranked), 2),
             "weighted_average_eac": round(
-                sum(item.balance * item.effective_annual_cost for item in ranked) / sum(item.balance for item in ranked), 6
-            ) if sum(item.balance for item in ranked) > 0 else 0.0,
+                sum(item.balance * item.effective_annual_cost for item in ranked)
+                / sum(item.balance for item in ranked),
+                6,
+            )
+            if sum(item.balance for item in ranked) > 0
+            else 0.0,
         },
         "counts_by_band": {
             "high_cost": sum(1 for item in ranked if item.band == "high-cost"),
@@ -195,13 +249,22 @@ def summarize(items: Iterable[RankedObligation]) -> dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Prioritize debts and obligations by cost and risk.")
+    parser = argparse.ArgumentParser(
+        description="Prioritize debts and obligations by cost and risk."
+    )
     parser.add_argument("input", type=Path, help="Path to .json or .csv debt list")
-    parser.add_argument("--pretty", action="store_true", help="Pretty-print JSON output")
+    parser.add_argument(
+        "--pretty", action="store_true", help="Pretty-print JSON output"
+    )
     args = parser.parse_args()
 
     rows = load_rows(args.input)
-    ranked = [rank_item(row) for row in rows]
+    ranked = []
+    for index, row in enumerate(rows, start=1):
+        try:
+            ranked.append(rank_item(row))
+        except InvalidRate as error:
+            parser.exit(2, f"Record {index}, {error}\n")
     output = summarize(ranked)
     print(json.dumps(output, indent=2 if args.pretty else None, ensure_ascii=False))
 

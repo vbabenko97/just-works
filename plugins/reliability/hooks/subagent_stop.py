@@ -62,7 +62,7 @@ def main() -> int:
         payload = {}
 
     cwd = payload.get("cwd") or os.getcwd()
-    project = os.environ.get("CLAUDE_PROJECT_DIR") or cwd
+    project = paths.project_dir(cwd)
 
     # Live payload probe: which keys a real SubagentStop payload actually carries
     # — agent_id/agent_type per current docs; last_assistant_message read directly

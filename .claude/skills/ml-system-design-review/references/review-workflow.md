@@ -4,15 +4,15 @@
 
 Before grading, name:
 
-- Evidence mode: doc and repo, doc-only, or repo-only (see SKILL.md Mandatory First Step).
+- Evidence may come from a document, an implementation, or both. Identify the mode before grading.
 - Project stage: concept, design doc, prototype, pilot, production, maintenance.
 - Domain and task type: forecasting, ranking/search, classification, regression, CV/OCR, NLP, RAG, agentic workflow, recommender, anomaly/fraud/risk scoring.
-- Users and decision owners.
+- Users and the decisions the system supports.
 - Worst-case mistake and blast radius.
 - Available evidence: design doc, repo, data docs, experiment logs, notebooks, dashboards, tests, incidents, monitoring, deployment config.
 - Modern-AI triggers: LLMs, RAG, fine-tuning, agents, tool use, memory, autonomous actions, external connectors.
 
-Scale rigor to stage. A concept doc needs problem, value, risk, data feasibility, baselines, and validation direction. A production design needs release, monitoring, fallback, ownership, incident response, and maintenance.
+Scale rigor to stage. A concept needs a problem, value, risk, data feasibility, baselines and a validation plan. A production design also needs release, monitoring, fallback, incident response and maintenance.
 
 ## Evidence Pass
 
@@ -24,20 +24,16 @@ Read enough to answer these questions before judging:
 - What data and labels exist, and where do they come from?
 - What baseline is used as the comparison and possible fallback?
 - How does evaluation mirror production information boundaries?
-- How is the system trained, served, monitored, rolled back, and owned?
+- How is the system trained, served, monitored and rolled back?
 - Where does the repo contradict or extend the design doc?
 
 Prefer evidence in this order: runnable code and configs, experiment artifacts, tests, design docs, README/memos, issue/PR discussion, remembered context.
 
-## Formal Doc Gate
+## Reviewing a repository without a design document
 
-The gate applies only when a repo is under review, the user has not provided a design doc, and none is found in the repo. A user-provided external doc plus a repo is doc-and-repo mode; a standalone doc with no repo is doc-only mode — neither triggers the gate. Ask before continuing:
+Search the supplied locations and the repository first. If you have only code, continue with a repo-only review. Show what you checked, which claims the implementation supports and which intended requirements remain unknown.
 
-```text
-I don't see a formal design doc in the repo. Is it in Google Docs, Confluence, Notion, or elsewhere? If no formal doc exists, say so and I'll do a repo-only MLSD audit with explicit assumptions.
-```
-
-Do not infer that no doc exists just because it is absent from the repo. If the user confirms no doc exists, continue in repo-only mode and clearly mark inferred assumptions. When running unattended and no user can answer, do not block: proceed repo-only and put the missing-doc caveat at the top of the report.
+Do not infer that a document does not exist elsewhere. Ask for a document only if it can resolve a material uncertainty. During unattended reviews, state the limitation and proceed. Use `insufficient evidence` when a required assessment cannot be made. A demonstrated critical problem still takes precedence.
 
 ## Grade And Triage
 
@@ -62,7 +58,7 @@ Use `rubrics.md` for letter grades. Do not let the gradecard bury the review. Af
 - Measurement: A/B hypothesis, split unit, MDE, uncertainty, controls, reporting.
 - Integration: API, versioning, release, fallback, override, monitoring, incident response.
 - Serving: latency, throughput, cost, scaling, platform, profiling.
-- Ownership: owners, runbooks, dashboards, escalation, bus factor, docs.
+- Operations. Check runbooks, dashboards, escalation and recovery. Cite named roles when provided. An unspecified owner alone is not a review finding.
 
 For modern AI systems, also apply `modern-ai-systems.md`.
 
@@ -73,6 +69,5 @@ For modern AI systems, also apply `modern-ai-systems.md`.
 - Phrase recommendations as concrete changes, not abstract advice.
 - Separate blockers from improvements.
 - Include praise only when tied to a specific design mechanism.
-- Include an author verdict only after the technical verdict is supported by evidence.
-- Every review opens with the Scorecard (`output-templates.md`); the verdict follows from the gradecard average per that template, and the comments never contradict the scorecard.
-- The book-backed takeaway on the scorecard is a short lesson the team can reuse.
+- Start with the scorecard in `output-templates.md`. Apply its verdict rules in order.
+- The scorecard takeaway is a short, evidence-backed lesson the team can reuse.

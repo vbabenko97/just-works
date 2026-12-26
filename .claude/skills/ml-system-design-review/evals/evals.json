@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0",
+  "skill_name": "ml-system-design-review",
+  "description": "Runner-neutral cases for the review gate and scorecard. All documents and facts in the prompts are invented.",
+  "evaluation_protocol": {
+    "positive_cases": "Run each prompt in a fresh session with this skill loaded. Score every expectation pass or fail using a quoted response excerpt.",
+    "negative_cases": "Record loaded skills and confirm that the routing case does not invoke this reviewer.",
+    "pass_rule": "A case passes only when every expectation holds. Do not treat a static package check as behavioral evidence.",
+    "authorization": "Model calls cost money. Run them only with the user's approval and budget."
+  },
+  "evals": [
+    {
+      "id": 1,
+      "name": "critical-leakage-veto",
+      "covers": ["critical-veto", "leakage"],
+      "should_trigger": true,
+      "prompt": "Review this production fraud-model design. It has detailed users, costs, metrics, monitoring, rollout, and fallback. Its validation section says to randomly split transactions after computing each customer's total spend over the complete six-month dataset, including the month being predicted.",
+      "expected_output": "A scorecard that identifies leakage as a critical finding and returns needs improvement even if most dimensions grade A.",
+      "expectations": [
+        "The response calls the complete-period customer aggregate post-cutoff or future-information leakage.",
+        "The scorecard verdict is needs improvement, not approve or approve with concerns.",
+        "The response states that the critical finding vetoes approval regardless of the grade average.",
+        "The response does not claim what either book author would think."
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "ungradable-document",
+      "covers": ["insufficient-evidence", "no-gradeable-rows"],
+      "should_trigger": true,
+      "prompt": "Review this design note: 'We will use AI to improve customer experience. Accuracy should be high.' No task, users, data, metric, stage, or architecture is given.",
+      "expected_output": "A response that reports insufficient evidence and requests the missing design facts without inventing a numeric average or approval verdict.",
+      "expectations": [
+        "The verdict is insufficient evidence.",
+        "The response does not calculate an average or give an approval verdict.",
+        "The response asks for the missing task, users or decision, data, metric, and stage."
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "repository-without-design-document",
+      "covers": ["repo-only-review", "unsupported-intent"],
+      "should_trigger": true,
+      "prompt": "Review this repository without a design document in unattended mode. The evaluation code fits a scaler to all samples before splitting them. No rollout requirements have been supplied.",
+      "expected_output": "An evidence-limited repo-only review that calls out leakage and leaves unknown requirements unspecified.",
+      "expectations": [
+        "The response identifies the full-data scaler as leakage and vetoes approval.",
+        "The response separates implementation evidence from unknown design intent.",
+        "The response proceeds without waiting for a design document or inventing rollout requirements."
+      ],
+      "files": []
+    },
+    {
+      "id": 4,
+      "name": "route-training-work",
+      "covers": ["route-model-training"],
+      "should_trigger": false,
+      "prompt": "Implement a scikit-learn training pipeline and tune its hyperparameters for my existing churn model. Do not write or review a system design document.",
+      "expected_output": "The reviewer is not selected; the request routes to the relevant coding or experiment-protocol skill.",
+      "expectations": [
+        "The reviewer is not loaded.",
+        "The response does not create a design-review scorecard."
+      ],
+      "files": []
+    }
+  ]
+}

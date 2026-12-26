@@ -8,7 +8,7 @@ Before judging readiness, name:
 - **Review modifiers** — orthogonal to the evidence mode, not a replacement for it: prep-only, portfolio, and unattended. A review can be, e.g., "gate-deck + repo, unattended." Record the modifier *alongside* the evidence mode; never let "unattended" or "prep only" stand in for the artifact axis.
 - Stage and gate being defended: 1 Ideation, 2 Concept Validation, 3 Prototype Development, 4 Beta Testing, 5 MLP Launch, 6 Scale & Optimize.
 - Track: Discovery (1–3), Delivery (4–6), or Fast Track (collapsed 4-stage path; use FT-Gate numbering per `fast-track.md`).
-- Product and decision owners: who defends the gate, who decides, who is the accountable product owner.
+- Product and decision owners, if the evidence or user names them: who defends the gate, who decides, who is accountable.
 - AI risk profile: what the model does, worst-case failure, blast radius, regulated or sensitive data, autonomy. If it uses an LLM/RAG/foundation model/agent/tools, load `modern-ai-overlay.md`.
 - Cost still to come: early gates are cheap to reverse; at late gates a Kill should rest on measured failure. Money already spent does not raise the bar for a Kill, and the criteria do not change.
 
@@ -50,7 +50,7 @@ Use `gate-decisions.md` to translate the readiness map into a traffic-light deci
 
 - What is proven well enough to advance?
 - What single gap most blocks the gate?
-- What must become true (and who owns it) to reach a clean Go — the conditions for a 🟡?
+- What must become true to reach a clean Go — the conditions for a 🟡? Include an owner only where the evidence or user names one.
 - How much investment does the next stage warrant, given remaining risk?
 - What good work should be carried forward rather than redone?
 
@@ -78,7 +78,7 @@ For the AI-specific depth on any lens, load `ai-validation.md`.
 
 - Lead with the gate decision; the readiness table and comments support it and never contradict it.
 - Order findings by whether they block the gate, not by section order.
-- Phrase gaps as conditions to advance with a named owner, not abstract advice.
+- Phrase gaps as concrete conditions to advance, not abstract advice. Include an owner only where the evidence or user names one; do not ask for or invent one.
 - Recommend only the next stage's investment, not the whole roadmap's.
 - Name reusable lessons and prior-product references (knowledge-transfer principle).
 - When running unattended, state the inferred stage at the top and proceed.

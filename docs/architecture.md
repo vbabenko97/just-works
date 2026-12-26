@@ -24,7 +24,7 @@ Two more writers take the same kind of delegated workstream for their file types
 
 The rest are task agents — `reviewer`, `test-runner`, `docs-agent`, `refactor-agent`, `cv-claim-verifier` (read-only factual review of application material) — and a personal-finance set (`personal-cfo-agent`, `risk-officer-agent`, `investment-committee-agent`, `career-capital-agent`).
 
-**Skills** (`.claude/skills/`, `.codex/skills/`) — 85 skills in `.claude/skills/` and 69 in `.codex/skills/`, counted by `SKILL.md`; all 69 Codex skills are identical copies of their `.claude/` counterparts, except that the Codex copy of `staged-docs` adds `agents/openai.yaml`, and the other 16 are Claude-only. Claude also has two workspace directories without `SKILL.md`. Skills cover:
+**Skills** (`.claude/skills/`, `.codex/skills/`) cover 84 Claude and 68 Codex packages, counted by a top-level `SKILL.md` per package. Codex shares 68 with Claude and adds `agents/openai.yaml` to `staged-docs`. The other 16 packages ship only in the Claude tree. Local evaluation workspaces do not count as skills.
 - coding standards per language
 - architecture patterns (DDD, feature-driven)
 - lifecycles and state machines (`state-modeling`)
@@ -37,7 +37,7 @@ The rest are task agents — `reviewer`, `test-runner`, `docs-agent`, `refactor-
 - repository cleanup (`repo-professionalizer`)
 - Blender 5.2 3D work (the `scenario-blender-expert` router and 12 `scenario-blender-*` specialists)
 - the `/goal` orchestrator (`goal`, manual-only)
-- grant writing (`msca-pf-european-2026`, `msca-pf-2026-reviewer`, `msca-text-humanizer`)
+- manual grant drafting and review (`msca-pf-european-2026` and `msca-pf-2026-reviewer` share the [2026 rules](../.claude/skills/msca-pf-european-2026/references/official-rules-2026.md) and read applicant-specific material only from supplied sources)
 - personal finance
 - job applications (`career-application-builder`, `job-triage`, `interview-drill`)
 - GitHub presentation (`github-presentation`, manual-only)

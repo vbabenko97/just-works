@@ -17,7 +17,11 @@ export type Job =
       readonly startedAt: Date;
       readonly deadlineAt: Date;
     }
-  | { readonly status: 'done'; readonly resultUrl: string }
+  | {
+      readonly status: 'done';
+      readonly attempt: number;
+      readonly resultUrl: string;
+    }
   | {
       readonly status: 'failed';
       readonly error: string;
@@ -27,9 +31,9 @@ export type Job =
 
 export type JobEvent =
   | { readonly type: 'start'; readonly at: Date; readonly timeoutMs: number }
-  | { readonly type: 'succeed'; readonly resultUrl: string }
-  | { readonly type: 'fail'; readonly error: string }
-  | { readonly type: 'timeOut'; readonly at: Date }
+  | { readonly type: 'succeed'; readonly attempt: number; readonly resultUrl: string }
+  | { readonly type: 'fail'; readonly attempt: number; readonly error: string }
+  | { readonly type: 'timeOut'; readonly attempt: number; readonly at: Date }
   | { readonly type: 'retry' }
   | { readonly type: 'cancel'; readonly at: Date };
 ```
@@ -69,14 +73,15 @@ export function transition(job: Job, event: JobEvent): Job {
       }
       break;
     case 'running':
-      if (event.type === 'succeed') {
-        return { status: 'done', resultUrl: event.resultUrl };
+      if (event.type === 'succeed' && event.attempt === job.attempt) {
+        return { status: 'done', attempt: job.attempt, resultUrl: event.resultUrl };
       }
-      if (event.type === 'fail') {
+      if (event.type === 'fail' && event.attempt === job.attempt) {
         return { status: 'failed', error: event.error, attempt: job.attempt };
       }
       if (
         event.type === 'timeOut' &&
+        event.attempt === job.attempt &&
         event.at.getTime() >= job.deadlineAt.getTime()
       ) {
         return { status: 'failed', error: 'timed out', attempt: job.attempt };
@@ -94,7 +99,11 @@ export function transition(job: Job, event: JobEvent): Job {
       }
       break;
     case 'done':
-      if (event.type === 'succeed' && event.resultUrl === job.resultUrl) {
+      if (
+        event.type === 'succeed' &&
+        event.attempt === job.attempt &&
+        event.resultUrl === job.resultUrl
+      ) {
         return job; // duplicate delivery of the same result
       }
       break;
@@ -138,7 +147,7 @@ export function describe(job: Job): string {
 
 ## Status-only table
 
-When no state carries data and no transition has a guard, the table can be an object. `satisfies` turns a missing row or a misspelled target into a compile error, while `as const` keeps the literal types.
+When no state carries data and no transition has a guard, the table can be an object. It cannot identify an asynchronous attempt, so do not use it for work that crosses an `await`, persists, times out, or retries. `satisfies` turns a missing row or a misspelled target into a compile error, while `as const` keeps the literal types.
 
 ```typescript
 export type Status = Job['status'];
@@ -173,4 +182,4 @@ Three `useState` flags (`isLoading`, `error`, `data`) are the usual implicit mac
 
 ## Tests
 
-Test `transition` directly, with no mocks: one case per table row written by hand, one per guard (retry at the attempt limit, `timeOut` before the deadline, a duplicate `succeed` with a different result), and one rejected pair that asserts `InvalidTransitionError`.
+Test `transition` directly, with no mocks: one case per table row written by hand, one per guard (retry at the attempt limit, `timeOut` before the deadline, a duplicate `succeed` with a different result), stale success and failure after a retry, current success and failure, and one rejected pair that asserts `InvalidTransitionError`.

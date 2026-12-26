@@ -46,7 +46,7 @@ Use the limits above and at most one arbitration batch per task. FULL, FOCUSED a
 | Implementation and checks ready, no code review yet | FULL |
 | FULL or FINAL passes | Finish if the exact candidate still qualifies |
 | Code HOLD with evidence for a dispute | Settle objections on the frozen candidate before choosing the next mode |
-| Completed code review with remaining HOLD | Resolve blockers together, then FOCUSED |
+| Code HOLD with confirmed blockers | Check [recurring blockers](#handle-recurring-blockers) before editing or delegating. Once cleared to proceed, fix the shared causes, verify and run FOCUSED. |
 | Missing verdict or incomplete review | Restore missing evidence and complete the same mode. If edits follow an incomplete FULL or FINAL, require FOCUSED and a complete FINAL. |
 | FOCUSED passes | Finish only if the local correction rule below applies. Otherwise run FINAL on the same candidate. |
 | Candidate edited after approval | Invalidate approval, verify edits and run FOCUSED. Apply the same finish rule. |
@@ -90,15 +90,25 @@ Ask the code reviewer to inspect the actual diff and relevant surrounding code. 
 
 Before submitting fixes for review, group findings by cause. Inspect equivalent paths in scope, fix confirmed instances together and add regression coverage for valid defects and adversarial cases.
 
-If a later review finds the same failure class again, even with different wording or inputs, stop delegating. Before another review, the implementer must show in the conversation:
-
-1. Which rule failed across the cases and why earlier checks missed it.
-2. Which related paths were inspected and how the design or fix addresses the shared cause.
-3. Results for the original failure, new variant and adjacent cases, including behavior that must stay unchanged.
-
-Attach this evidence to the next review. A patch for the latest example alone is insufficient. If the cause remains unresolved, report the gap instead of spending another round.
-
 For intermittent failures, compare base and candidate under matching conditions where possible. Record failures and repeat counts separately. A failure alone does not establish a regression, and passing retries alone do not prove a fix. Report unresolved critical verification as a blocker.
+
+## Handle recurring blockers
+
+After settling objections, check for recurrence before patching or requesting another code review. Group upheld blockers by the rule that failed, even when the input, location or wording changes. In the decision log, record that rule, the code rounds where it failed and the attempted fixes. Carry the history across unrelated rounds and handoffs.
+
+Count an initial finding once. Count a recurrence only when a later code round confirms the same failure after an attempted fix. Multiple examples in one round, a reassessment on the same snapshot, arbitration and repeated reports without a fix add no occurrences. Exclude withdrawn or dismissed findings.
+
+| Confirmed appearances of the same failure | Required action |
+|---|---|
+| First | Resolve the confirmed cases together. |
+| Second (first recurrence) | Pause code review. Identify the shared cause, explain why the checks missed it and inspect equivalent paths before fixing it. |
+| Third or later (second or later recurrence) | Stop both patching and code review for this failure. The coordinator must reassess the architecture before another fix. |
+
+During the architectural pause, record the failed assumption and the boundaries it affects. Compare keeping the current design with at least one structural alternative. Specify how to handle ambiguous or unsupported inputs and how to test the original failure, new variants and unaffected behavior. Record the chosen approach and why it addresses the cause under the agreed criteria. A new example or a larger test matrix alone cannot clear the pause.
+
+Resume implementation only when the cause and criteria are clear and any design blockers are settled. A changed high-risk design needs an independent SPEC pass within the remaining SPEC budget before coding. Stop if that budget is insufficient or if a scope or authority change needs the user's decision.
+
+For any recurrence, attach the analysis and actual regression results to the next code review. Keep all round counts. Resume the approval loop only when the required sequence fits the remaining code budget, including FOCUSED and FINAL for high-risk changes. The user can authorize local redesign and testing separately while code review stays paused. The same design checks apply. Local work grants no approval or permission to publish.
 
 ## Settle objections before editing
 
@@ -106,7 +116,7 @@ Keep a short decision log in the conversation. Pass it to subsequent reviewers w
 
 1. For a disputed HOLD, send all objections and counterevidence together to the original reviewer in the same thread. Request one reassessment and an updated verdict on the unchanged snapshot. Do not retry until someone agrees. If the thread is unavailable, keep the dispute unresolved.
 2. If blockers remain disputed, use the one arbitration batch for the entire loop. Select a fresh independent read-only agent distinct from the implementer and reviewers using the reviewer settings above. Supply both positions, requirements, snapshot, checks and log. Ask only for a binding ruling per disputed ID with severity or dismissal, evidence and rationale. The arbitrator must not initiate another audit, change requirements or waive checks.
-3. Keep HOLD for unresolved material risk, missing rulings or unavailable or exhausted arbitration. Fix upheld blockers through the normal review sequence. Ask the user only for a material product decision. The implementer cannot dismiss blockers.
+3. Keep HOLD for unresolved material risk, missing rulings or unavailable or exhausted arbitration. Check upheld blockers for recurrence before continuing the review sequence. Ask the user only for a material product decision. The implementer cannot dismiss blockers.
 
 ## Decide whether to finish
 

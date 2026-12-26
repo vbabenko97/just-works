@@ -18,7 +18,7 @@ With these lines in `.editorconfig`, adding a state fails the build at every swi
 
 ## Status-only machine
 
-Use this when no state carries data and no transition has a guard.
+Use this when no state carries data and no transition has a guard. It cannot identify an asynchronous attempt, so do not use it for work that crosses an `await`, persists, times out, or retries; use the state-carrying form below.
 
 ```csharp
 public enum JobStatus { Queued, Running, Done, Failed, Cancelled }
@@ -70,7 +70,7 @@ public closed record class Job
     public sealed record class Queued(int Attempt) : Job;
     public sealed record class Running(
         int Attempt, DateTimeOffset StartedAt, DateTimeOffset DeadlineAt) : Job;
-    public sealed record class Done(Uri ResultUrl) : Job;
+    public sealed record class Done(int Attempt, Uri ResultUrl) : Job;
     public sealed record class Failed(string Error, int Attempt) : Job;
     public sealed record class Cancelled(DateTimeOffset CancelledAt) : Job;
 }
@@ -78,9 +78,9 @@ public closed record class Job
 public closed record class JobEvent
 {
     public sealed record class Start(DateTimeOffset At, TimeSpan Timeout) : JobEvent;
-    public sealed record class Succeed(Uri ResultUrl) : JobEvent;
-    public sealed record class Fail(string Error) : JobEvent;
-    public sealed record class TimeOut(DateTimeOffset At) : JobEvent;
+    public sealed record class Succeed(int Attempt, Uri ResultUrl) : JobEvent;
+    public sealed record class Fail(int Attempt, string Error) : JobEvent;
+    public sealed record class TimeOut(int Attempt, DateTimeOffset At) : JobEvent;
     public sealed record class Retry : JobEvent;
     public sealed record class Cancel(DateTimeOffset At) : JobEvent;
 }
@@ -93,13 +93,17 @@ public static class JobMachine
     {
         (Job.Queued q, JobEvent.Start s)
             => new Job.Running(q.Attempt + 1, s.At, s.At + s.Timeout),
-        (Job.Running, JobEvent.Succeed s) => new Job.Done(s.ResultUrl),
-        (Job.Running r, JobEvent.Fail f) => new Job.Failed(f.Error, r.Attempt),
-        (Job.Running r, JobEvent.TimeOut t) when t.At >= r.DeadlineAt
+        (Job.Running r, JobEvent.Succeed s) when s.Attempt == r.Attempt
+            => new Job.Done(r.Attempt, s.ResultUrl),
+        (Job.Running r, JobEvent.Fail f) when f.Attempt == r.Attempt
+            => new Job.Failed(f.Error, r.Attempt),
+        (Job.Running r, JobEvent.TimeOut t)
+            when t.Attempt == r.Attempt && t.At >= r.DeadlineAt
             => new Job.Failed("timed out", r.Attempt),
         (Job.Failed f, JobEvent.Retry) when f.Attempt < MaxAttempts
             => new Job.Queued(f.Attempt),
-        (Job.Done d, JobEvent.Succeed s) when s.ResultUrl == d.ResultUrl => d,
+        (Job.Done d, JobEvent.Succeed s)
+            when s.Attempt == d.Attempt && s.ResultUrl == d.ResultUrl => d,
         (Job.Queued or Job.Running or Job.Failed, JobEvent.Cancel c)
             => new Job.Cancelled(c.At),
         _ => throw new InvalidOperationException(
@@ -131,7 +135,7 @@ public abstract record Job
     public sealed record Queued(int Attempt) : Job;
     public sealed record Running(
         int Attempt, DateTimeOffset StartedAt, DateTimeOffset DeadlineAt) : Job;
-    public sealed record Done(Uri ResultUrl) : Job;
+    public sealed record Done(int Attempt, Uri ResultUrl) : Job;
     public sealed record Failed(string Error, int Attempt) : Job;
     public sealed record Cancelled(DateTimeOffset CancelledAt) : Job;
 
@@ -166,8 +170,8 @@ Write the transition function as in the C# 15 example; its discard arm stays. `U
 
 ## Persistence
 
-Store the state as a string (EF Core: `HasConversion<string>()` on the property), so the column constraint and ad hoc queries stay readable. Apply a transition with one conditional update and check the affected-row count. With EF Core 7 or later, `ExecuteUpdateAsync` over a `Where` that includes the expected state does this without loading the entity. The SQL and the reasoning are in [persistence.md](persistence.md).
+For a string column, EF Core can map an enum with `HasConversion<string>()`. Include the expected state and the claimed attempt in the predicate for success, failure and timeout. [ExecuteUpdateAsync](https://learn.microsoft.com/en-us/ef/core/saving/execute-insert-update-delete#concurrency-control-and-rows-affected) returns the number of affected rows. It cannot return the incremented attempt. For a PostgreSQL claim, use a parameterized `UPDATE … RETURNING attempt` as in [persistence.md](persistence.md). A separate read after committing could pick up a newer attempt.
 
 ## Tests
 
-Test `Next` and `Apply` directly, with no mocks: one case per table row written by hand, one per guard (retry at the attempt limit, `TimeOut` before the deadline, a duplicate `Succeed` with a different result), and one rejected pair. In xUnit, a `[Theory]` with one `[InlineData]` line per row keeps the table visible in the test file.
+Test `Next` and `Apply` directly, with no mocks: one case per table row written by hand, one per guard (retry at the attempt limit, `TimeOut` before the deadline, a duplicate `Succeed` with a different result), stale success and failure after a retry, current success and failure, and one rejected pair. In xUnit, a `[Theory]` with one `[InlineData]` line per row keeps the table visible in the test file.

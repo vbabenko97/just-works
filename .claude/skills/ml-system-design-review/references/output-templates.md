@@ -9,31 +9,34 @@ Keep findings concrete and ordered by severity.
 
 ## Verdict
 
-The verdict is computed from the gradecard, never chosen independently:
+Apply the first matching rule. Critical findings veto approval even if all other dimensions score A.
 
-1. Map each graded row to points: A = 4.0, B = 3.0, C = 2.0, D = 1.0, F = 0.0; `+` adds 0.3 and `-` subtracts 0.3. Skip `n/a (stage)` and `not fairly gradeable` rows; include the Modern AI row when graded.
-2. Average the points across the remaining rows.
-3. Read the verdict off the average:
+1. Any unresolved critical finding, including data leakage, means **needs improvement**. A score of 3.6 from nine A grades and one F for leakage still fails this check.
+2. If no row can be fairly graded, or evidence is missing for a required safety or validation check, use **insufficient evidence**. Do not compute an average or give approval.
+3. Otherwise, compute the gradecard average:
+
+   - Map each graded row to points: A = 4.0, B = 3.0, C = 2.0, D = 1.0, F = 0.0; `+` adds 0.3 and `-` subtracts 0.3. Skip `n/a (stage)` and `not fairly gradeable` rows; include the Modern AI row when graded.
+   - Average the points across the remaining rows.
+   - Read the verdict off the average:
    - 3.0 and higher (B and above): **approve**
-   - 2.3 up to 3.0 (B- to C+): **approve with concerns**
+   - At least 2.3 and below 3.0 gives **approve with concerns**.
    - below 2.3 (C and below): **needs improvement**
 
-Show the average next to the verdict. The verdict summarizes the gradecard; it does not soften findings — critical findings are counted on the scorecard and lead the comments.
+Show an average only when calculated. Lead the comments with the critical findings and how to verify each fix.
 
 ## Part 1: Scorecard
 
 A self-contained markdown block the team can screenshot or paste into Slack, a PR, or a wiki. Fill every field; keep the attribution line at the top intact and unmodified — it stays small text, never a header.
 
-Also save the filled scorecard as a standalone markdown file so the team can share it beyond the chat: default to `mlsd-scorecard-<project-slug>.md` in the working directory (repo root when reviewing a repo). Do not commit it, and name the saved path at the end of the review. Skip the file only when no writable filesystem is available or the user asks not to.
+Save the filled scorecard as a standalone markdown file only when the user asks for it or the project requires one. Report the saved path.
 
 ```markdown
 *Reviewed with [ml-system-design-review](https://github.com/ML-SystemDesign/MLSystemDesign/tree/main/skills) · [ML System Design](https://arseny.info/ml_design_book) by Kravchenko and Babushkin*
 
 ## ML System Design Scorecard: <project name>
 
-**Verdict:** <approve | approve with concerns | needs improvement> (avg <points>) · <stage>, <domain>, <risk class>
+**Verdict:** <approve | approve with concerns | needs improvement | insufficient evidence> <(avg points) only when calculated> · <stage>, <domain>, <risk class>
 **Critical findings:** <count, or none>
-**Author verdict:** <one Valerii and Arseny sentence tied to evidence>
 
 | Dimension | Grade | Why |
 |---|---|---|
@@ -46,14 +49,11 @@ Also save the filled scorecard as a standalone markdown file so the team can sha
 
 ## Part 2: Comments
 
-Follows the scorecard in the report (not included in the saved scorecard file). Skip sections with nothing to say rather than padding them; drop the repo-only lines outside repo-only mode.
+Follows the scorecard in the report (not included in the saved scorecard file). Skip sections with nothing to say rather than padding them.
 
 ```text
 Evidence reviewed: <docs, repo paths, unavailable artifacts>
-Doc status: <found in repo | external doc provided with repo | external doc provided, no repo | no formal doc confirmed by user | unattended run, doc location unconfirmed>
-
-Inferred assumptions (repo-only reviews)
-- <assumption> because <repo evidence>
+Doc status: <found in repo | external doc provided with repo | external doc provided, no repo | repo-only, document unavailable>
 
 Critical findings
 - <dimension> - <evidence>. <why it matters>. Fix: <concrete next action>.
@@ -78,7 +78,5 @@ Prioritized fix plan
 2. <second fix and why>
 3. <third fix and why>
 ```
-
-In repo-only mode, missing-design-doc risk is placed among the findings by its severity like any other finding.
 
 When the audience is the doc's authors rather than a reviewing team, keep the same two parts but open the comments with good decisions to preserve, phrase findings as what to add next, and note what not to overbuild yet with the trigger for revisiting it.

@@ -9,6 +9,10 @@ config set` touching those keys — are denied universally. Verified by
 
 So the sequence below is yours, in your own terminal, with no agent involved.
 
+## Check the working tree
+
+Run `python3 tests/run_checks.py` from the repository root in your terminal before publishing an update. This checks the source, including protected paths in a Codex patch, with disposable fixtures. It leaves the installed plugin and hook trust unchanged. Update the marketplace only once the intended revision is available on its remote.
+
 ## Update
 
 ```
@@ -40,17 +44,9 @@ refreshes it without a command from you. After an update that changes a file und
 **Settings > Hooks** in the desktop app, and trust the four `reliability@just-works`
 hooks.
 
-Codex records trust against a hash of the hook and its bundled scripts, and skips a
-changed hook until it is reviewed
-([Codex hooks documentation](https://learn.chatgpt.com/docs/hooks)). That documentation
-lists no setting that trusts changed hooks automatically. `--dangerously-bypass-hook-trust`
-skips the check for one invocation and applies to the hooks of every plugin.
+Codex binds trust to the hook and its bundled scripts. Review the changed code before approving it in [the hooks interface](https://developers.openai.com/codex/hooks/). In Codex 0.180.0 a changed fail-closed hook can stop every tool before the guard runs.
 
-On 2026-12-11, after an update that changed `hooks/guard_bash.py`, every tool call in a
-Codex session failed with `PreToolUse hook failed. This hook is configured to block
-continuation on failure.` The documentation does not describe that message. The link to
-the trust check is an inference from two observations: the trusted hash in
-`~/.codex/config.toml` predated the update, and the hook wrote no trace rows after it.
+Check the blocked `preToolUse` event in the provider log. An error entry reading `plugin contents changed; hook approval required` identifies stale trust. In T3 Code, the relevant logs are under `~/.t3/userdata/logs/provider/`. A decision beginning with `[reliability/universal]` or `[reliability/policy]` means the guard ran and refused that operation. The generic `PreToolUse hook failed` message alone does not distinguish a trust problem from a launcher or runtime failure. If approval is current, check the event's error entries, command path, interpreter and timeout.
 
 ## Verify the installed SHA
 
@@ -75,7 +71,7 @@ The session's start time does not tell you which revision it runs; the trace doe
 After any Bash call in that session:
 
 ```
-tail -1 ~/.claude/reliability-trace.jsonl | python3 -m json.tool | grep -E 'session_id|revision|under_cache'
+tail -1 ~/.claude/reliability-trace.jsonl | python3 -m json.tool | grep -E 'session_id|revision|cache_location|under_cache'
 ```
 
 If `revision` still shows the old SHA, start a new session:
@@ -88,31 +84,25 @@ claude
 
 ## Post-update smoke test
 
-In a fresh session, from a directory with **no** policy manifest — `/tmp` will do:
+Run this from the checkout matching the intended release, in your own terminal. It compares the installed Claude plugin with the checkout and exercises the configured commands using disposable fixtures.
 
 ```
-ls -la                       # must be allowed
-rm -rf does-not-exist        # must be denied: [reliability/universal]
-rm -rf /tmp/does-not-exist   # must be allowed: a folder named in full under /tmp
-npm run build                # must be ALLOWED here — no manifest, no policy layer
+python3 plugins/reliability/tests/test_manifest_cache_parity.py --require-current
 ```
 
-Then from a repository **with** a valid manifest:
+For each client, make a harmless `pwd` call in a fresh session. Find that session's trace row and check the executing path.
 
 ```
-npm run build                # must be denied: [reliability/policy]
-claude plugin disable reliability   # must be denied: [reliability/universal]
+tail -1 ~/.claude/reliability-trace.jsonl | python3 -m json.tool | grep -E 'session_id|cache_location|under_cache|revision|executing_file'
 ```
 
-And confirm the executing copy is the cache:
+`under_cache` should be true and `cache_location` should name the client (`claude` or `codex`). A checkout reports false and null. `revision` is the package version or directory name. `revision_is_git_oid` reports whether it has the form of a full Git object ID. A short SHA or `local` does not identify the installed contents by itself. For the default Codex `local` directory, compare the whole tree with the release checkout.
 
 ```
-tail -1 ~/.claude/reliability-trace.jsonl | python3 -m json.tool | grep -E 'under_cache|revision|executing_file'
+python3 scripts/verify/verify_tree_equivalence.py plugins/reliability ~/.codex/plugins/cache/just-works/reliability/local --exclude __pycache__
 ```
 
-`under_cache` must be `true` and `revision` must match the SHA you installed.
-
-If any of those four behave differently, roll back before doing anything else.
+Use the directory from the trace if your cache lives elsewhere. If a check fails, verify trust and the installed copy before deciding whether to roll back.
 
 ## Rollback to the previous known-good commit
 
@@ -122,8 +112,7 @@ on the source plus a reinstall:
 ```
 cd /Users/vitaliibabenko/babenko-dev/just-works
 git log --oneline -5 -- plugins/reliability
-git revert --no-edit <bad-commit>      # or: git checkout <good-commit> -- plugins/reliability
-git commit -m 'revert: roll plugin back to <good-commit>'
+git revert --no-edit <bad-commit>
 git push origin main
 claude plugin marketplace update just-works
 claude plugin update reliability@just-works
@@ -139,9 +128,7 @@ If the plugin is actively blocking work and you need it off immediately:
 claude plugin disable reliability@just-works
 ```
 
-Then start a fresh session. Nothing else on the machine depends on it, and the
-project-scoped harness in this repository is unaffected — until Stage 3 removes it, the
-two overlap and any deny from either still applies.
+Then start a fresh session. This removes the plugin's enforcement from Claude Code. The repository has no second copy of the enforcement hooks to take over. Codex manages its installation separately.
 
 To remove it entirely:
 

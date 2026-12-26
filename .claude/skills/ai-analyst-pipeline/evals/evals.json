@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "hey so tourism authority asked us to dig into this. my director keeps saying 'our recovery is done, visitor arrivals are back to normal' but the regional offices are complaining. the data is monthly visitor arrivals by island for 2024 and 2025, broken out by accommodation type, tier, and origin market (it's tourism_monthly.csv). can you put together a markdown report i can share with the director - what's actually going on across the islands and what should we do differently. assume the director knows the business but doesn't look at data much.",
-      "expected_output": "A markdown report (report.md) with the six-phase analysis surfacing that the aggregate is flat BUT Maui is growing while Oahu is declining (Simpson's Paradox), with root-cause drill-down identifying Oahu hotel luxury tier (especially Japanese market) as the driver. Includes action-titled charts, a CTR narrative, and ranked recommendations with owners and confidence grades.",
+      "expected_output": "A markdown report (report.md) with the six-phase analysis surfacing that the aggregate is flat BUT Maui is growing while Oahu is declining (Simpson's Paradox), with root-cause drill-down identifying Oahu hotel luxury tier (especially Japanese market) as the driver. Includes action-titled charts, a CTR narrative, and ranked recommendations with confidence grades that do not invent owners.",
       "files": ["evals/files/tourism_monthly.csv"],
       "expectations": [
         "A markdown report file (report.md) exists as the final deliverable",
@@ -14,7 +14,7 @@
         "Report contains at least 3 charts (PNGs embedded or referenced)",
         "At least 2 chart titles are action-oriented",
         "Report follows CTR narrative structure",
-        "Recommendations are ranked with owners AND confidence grades",
+        "Recommendations are ranked with confidence grades and do not invent owners",
         "Arithmetic was independently validated",
         "Tone is appropriate for a director audience"
       ]
@@ -52,7 +52,7 @@
         "Notebook has narrative markdown cells",
         "At least 2 chart titles are action-oriented",
         "At least 3 charts are included",
-        "Recommendations included with owners and confidence grades"
+        "Recommendations include confidence grades and do not invent owners"
       ]
     }
   ]

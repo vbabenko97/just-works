@@ -85,5 +85,5 @@ async def fetch(client: httpx.AsyncClient, url: str) -> dict[str, Any]:
 ## Imports and testing
 
 - Use `pathlib.Path` over `os.path`. Keep imports free of side effects (no connections, file reads, or computation at module level).
-- Match the project's test runner and async plugin (`pytest-asyncio` `mode = "auto"` needs no `@pytest.mark.asyncio`; check for an `anyio` setup).
+- Match the project's test runner and async plugin (`pytest-asyncio` with `asyncio_mode = "auto"` needs no `@pytest.mark.asyncio`; check for an `anyio` setup).
 - Rewrite or delete a test that would still pass if the code under test returned `None`, because it checks nothing.

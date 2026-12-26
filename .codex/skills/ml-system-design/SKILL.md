@@ -61,7 +61,7 @@ Collect load-bearing assumptions — those affecting metrics, architecture, or c
 
 ## References
 
-- `references/template.md` — predictive ML: the 12 sections, what each must answer, common omissions, depth by maturity.
-- `references/genai-template.md` — foundation-model systems (RAG, LLM applications and classifiers, agents): the same 12-section structure with adapted sections and a map to the review gradecard.
-- `references/example-demand-forecasting.md` — condensed predictive-ML worked example.
-- `references/example-rag-system.md` — condensed RAG worked example on the GenAI template.
+- [template](references/template.md) — predictive ML: the 12 sections, what each must answer, common omissions, depth by maturity.
+- [genai template](references/genai-template.md) — foundation-model systems (RAG, LLM applications and classifiers, agents): the same 12-section structure with adapted sections and a map to the review gradecard.
+- [example demand forecasting](references/example-demand-forecasting.md) — condensed predictive-ML worked example.
+- [example rag system](references/example-rag-system.md) — condensed RAG worked example on the GenAI template.

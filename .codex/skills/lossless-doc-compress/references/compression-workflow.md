@@ -61,7 +61,6 @@ paraphrasing or by demoting KEEP content to hit a target percentage — the redu
 whatever checked compression yields, not a quota. A document that is already tight yields
 a small percentage, and that is a correct result.
 
-## 6. Produce The Three Artifacts
+## 6. Produce The Requested Artifacts
 
-Format per `output-templates.md`: the compressed document, the removal log, and the
-scorecard. Name the saved paths at the end.
+Return the compressed document. Produce or save the removal log and scorecard only when the user asks for them or the project requires them. Name only paths actually saved.

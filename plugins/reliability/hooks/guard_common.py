@@ -7,7 +7,8 @@
      should not be gathering context under them either. The built-in web-fetch agent
      may fetch without one.
 
-  2. Protected paths, for file-editing tools, where an owner authorization can apply.
+  2. Protected paths for Claude edits and Codex patches. A patch is checked as
+     one operation. An authorization for a Claude edit cannot cover a patch.
 
 Main-session calls carry no `agent_id` and are never asked for a receipt — measured,
 not assumed: SubagentStart and subagent PreToolUse payloads carry `agent_id` and
@@ -45,7 +46,55 @@ def emit(decision: str, reason: str, layer: str) -> None:
         "permissionDecisionReason": f"[reliability/{layer}] Blocked: {reason}"}}))
 
 
+def patch_paths(tool_input: dict) -> list[str]:
+    """Extract Codex file headers without interpreting the diff or logging its text.
+
+    Follow codex-rs/apply-patch/src/streaming_parser.rs. Leading whitespace is
+    significant inside an update, where a space marks an unchanged line.
+    An empty result means the guard cannot establish the complete target set.
+    """
+    command = tool_input.get("command") if isinstance(tool_input, dict) else None
+    if not isinstance(command, str) or "\0" in command:
+        return []
+    lines = command.strip().split("\n")
+    if lines[0].rstrip() in ("<<EOF", "<<'EOF'", '<<"EOF"') and lines[-1].endswith("EOF"):
+        lines = lines[1:-1]
+    if (len(lines) < 3 or lines[0].strip() != "*** Begin Patch"
+            or lines[-1].strip() != "*** End Patch"):
+        return []
+
+    found = []
+    operation = ""
+    can_move = False
+    for index, raw in enumerate(lines[1:-1]):
+        line = raw.rstrip() if operation == "*** Update File" else raw.strip()
+        if (index == 0 and line.startswith("*** Environment ID:")
+                and line.partition(":")[2].strip()):
+            continue
+        header, _, path = line.partition(": ")
+        if header in ("*** Add File", "*** Delete File", "*** Update File"):
+            operation = header
+            can_move = operation == "*** Update File"
+        elif can_move and header == "*** Move to":
+            can_move = False
+        elif operation == "*** Update File" and (
+            not line or line.startswith((" ", "+", "-", "@@")) or line == "*** End of File"
+        ):
+            can_move = False
+            continue
+        elif operation == "*** Add File" and raw.startswith("+"):
+            continue
+        else:
+            return []
+        if not path.strip():
+            return []
+        found.append(path)
+    return found
+
+
 def target_paths(tool: str, tool_input: dict) -> list[str]:
+    if tool == "apply_patch":
+        return patch_paths(tool_input)
     found = []
     for key in PATH_TOOLS.get(tool, ()):
         value = tool_input.get(key)
@@ -65,7 +114,7 @@ def main() -> int:
     tool = payload.get("tool_name") or ""
     tool_input = payload.get("tool_input") or {}
     cwd = payload.get("cwd") or os.getcwd()
-    project = os.environ.get("CLAUDE_PROJECT_DIR") or cwd
+    project = paths.project_dir(cwd)
     pol = policy_mod.load(project)
 
     if receipts.is_subagent(payload) and \
@@ -89,15 +138,18 @@ def main() -> int:
                  engine.UNIVERSAL)
             return 0
 
-    if tool in PATH_TOOLS:
+    if tool in PATH_TOOLS or tool == "apply_patch":
         paths_wanted = target_paths(tool, tool_input)
         if paths_wanted:
             decision, reason, layer = engine.decide_paths(tool, paths_wanted, cwd,
                                                           project)
-            observe.record("PreToolUse:paths", payload, project, decision=decision,
-                           layer=layer, policy=pol.state)
-            emit(decision, reason, layer)
-            return 0
+        else:
+            decision, layer = "deny", engine.UNIVERSAL
+            reason = f"cannot identify every target of {tool}"
+        observe.record("PreToolUse:paths", payload, project, decision=decision,
+                       layer=layer, policy=pol.state)
+        emit(decision, reason, layer)
+        return 0
 
     observe.record("PreToolUse:any", payload, project, decision="allow",
                    layer=engine.DEFAULT, policy=pol.state)

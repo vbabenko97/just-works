@@ -7,6 +7,11 @@ node_modules/
 .claude/plans/**.md
 .claude/settings.local.json
 .claude/skills/*-workspace/
+.codex/skills/*-workspace/
+
+# Applicant-specific sources belong outside the distributable skills.
+**/skills/msca-*/references/*-context.md
+**/skills/msca-*/references/voice-profile.md
 
 # Maintenance authorizations are issued per task and bound to a specific HEAD,
 # expiry and nonce, so they are worthless once committed. The spend ledger is

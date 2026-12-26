@@ -9,6 +9,13 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const inputText = require('./input-text.cjs');
+
+let usedSecret = false;
+const resolveInput = (action) => {
+  if (action.expandEnv === true) usedSecret = true;
+  return inputText(action, process.env);
+};
 
 const scenario = /\.(txt|md)$/i.test(process.argv[2])
   ? JSON.parse(require('child_process').execFileSync('python3', [path.join(__dirname, 'scenario.py'), process.argv[2]], { encoding: 'utf8' }))
@@ -264,12 +271,12 @@ const OVERLAY = `(() => {
         await page.mouse.down(); await sleep(70); await page.mouse.up(); await sleep(350);
         if (a.navigates || page.url() !== u) await settle(); break; }
       case 'hover': { const t = await target(a.selector); await moveTo(t.x, t.y); await sleep(a.ms ?? 600); break; }
-      case 'type': if (!a.selector) { await page.keyboard.type(a.text, { delay: DRY ? 0 : (a.delay ?? TYPE_DELAY) }); await sleep(250); break; }
+      case 'type': { const text = resolveInput(a); if (!a.selector) { await page.keyboard.type(text, { delay: DRY ? 0 : (a.delay ?? TYPE_DELAY) }); await sleep(250); break; }
       { const t = await target(a.selector); await moveTo(t.x, t.y);
         if (!(await t.loc.evaluate((el) => el === document.activeElement))) { await page.mouse.down(); await page.mouse.up(); }
         if (a.clear) await t.loc.fill('');
-        await t.loc.pressSequentially(a.text, { delay: DRY ? 0 : (a.delay ?? TYPE_DELAY) }); await sleep(250); break; }
-      case 'fill': { const t = await target(a.selector); await moveTo(t.x, t.y); await t.loc.fill(a.text); await sleep(300); break; }
+        await t.loc.pressSequentially(text, { delay: DRY ? 0 : (a.delay ?? TYPE_DELAY) }); await sleep(250); break; } }
+      case 'fill': { const text = resolveInput(a); const t = await target(a.selector); await moveTo(t.x, t.y); await t.loc.fill(text); await sleep(300); break; }
       case 'select': { const t = await target(a.selector); await moveTo(t.x, t.y); await t.loc.selectOption(a.value); await sleep(400); break; }
       case 'press': { const u = page.url();
         if (scenario.showKeys !== false) { const label = a.key.split('+').map((k) => ({ Meta: '\u2318', Control: 'Ctrl', Alt: '\u2325', Shift: '\u21E7', Enter: '\u21B5 Enter', Escape: 'Esc', ArrowDown: '\u2193', ArrowUp: '\u2191', Tab: 'Tab \u21E5' }[k] || k)).join(' + ');
@@ -366,7 +373,7 @@ const OVERLAY = `(() => {
     await sleep((scenario.outroHold ?? 1.0) * 1000);
   } catch (e) {
     failed = e;
-    await page.screenshot({ path: path.join(OUT, 'failure.png') }).catch(() => {});
+    if (!usedSecret) await page.screenshot({ path: path.join(OUT, 'failure.png') }).catch(() => {});
   }
   timing.end = now();
   if (!DRY) await cdp.send('Page.stopScreencast').catch(() => {});
@@ -377,7 +384,11 @@ const OVERLAY = `(() => {
     fs.writeFileSync(path.join(OUT, 'timing.json'), JSON.stringify(timing, null, 1));
   }
   if (failed) {
-    console.error(`FAILED at step ${timing.steps.length - 1}: ${failed.message}\nScreenshot: ${OUT}/failure.png`);
+    // Playwright may echo typed values in errors, including partial or escaped text.
+    const detail = usedSecret
+      ? 'details and screenshot withheld after environment-backed input'
+      : `${failed.message}\nScreenshot: ${OUT}/failure.png`;
+    console.error(`FAILED at step ${timing.steps.length - 1}: ${detail}`);
     process.exit(1);
   }
 })();

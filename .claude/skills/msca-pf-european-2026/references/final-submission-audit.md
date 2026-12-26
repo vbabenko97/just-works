@@ -59,7 +59,7 @@ Use this for the last review before portal submission. Verify against the latest
 - Portal validation warnings resolved or consciously documented.
 
 ## Verdict
-Return:
-- **GREEN**: no known blocker; only ordinary residual judgement risk.
-- **AMBER**: can potentially submit, but one or more material issues still require explicit acceptance/confirmation.
-- **RED**: unresolved compliance, factual, versioning, or rendering issue makes submission unsafe.
+These are local readiness labels. They do not predict funding.
+- **GREEN** means the rules, facts and final files were checked. Only minor issues remain.
+- **AMBER** means no blocker is known, but a material scoring or readiness risk still needs confirmation or explicit acceptance.
+- **RED** means a blocker, major contradiction, serious scoring weakness or unresolved eligibility, compliance or file issue makes submission unsafe.

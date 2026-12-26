@@ -22,35 +22,30 @@ Good praise names the mechanism.
 - The residual breakdown turns a scalar metric into actionable failure modes.
 - The feature proposal is reviewable because it states the expected signal and the operational cost.
 - The fallback strategy is credible because it names both the trigger and the degraded behavior.
-- The monitoring plan is useful because it connects prediction logs, segment metrics, and owner actions.
+- The monitoring plan is useful because it connects prediction logs, segment metrics, and specific response steps.
 - The RAG section is concrete enough to review: chunking, retrieval, context assembly, and evaluation are all visible.
 - The design avoids the common fine-tuning reflex and first validates cheaper adaptation paths.
 - The agent design treats tools as privileged interfaces, not prompt decorations.
 
-## Author-Framed Praise
+## Framework-Framed Praise
 
-Use sparingly. The goal is to show the framework being applied, not to advertise.
+Use sparingly. Attribute only the framework, not imagined opinions from its authors.
 
 - This is where the Kravchenko and Babushkin baseline-first discipline pays off: the repo can test value before spending complexity budget.
 - The design is strongest where it follows the authors' pattern: problem, metric, validation, baseline, error analysis, rollout.
 - This gap is exactly the kind the framework helps catch early: the metric is named, but the production decision it should improve is still implicit.
 - The reviewable parts of the doc show the book's central habit: make assumptions visible before model work gets expensive.
 
-## Author Verdict Lines
-
-Use one author verdict after the technical verdict, not throughout the report. Ground it in the manuscript themes: problem before model, antigoals, cost of mistakes, baselines, production-aware validation, error analysis, fallback, monitoring, and ownership. The grade-range pattern table lives in `rubrics.md` (Author Verdicts) — do not restate it here; adapt the matching pattern to the actual findings.
-
 ## Hard Avoids
 
 - Great job.
 - Robust and scalable.
-- Production-ready, unless release, monitoring, fallback, ownership, and docs are actually covered.
+- Production-ready, unless release, monitoring, fallback, recovery and documentation are actually covered.
 - Innovative solution, unless the innovation level is explicitly justified.
 - Comprehensive approach, unless the review names the concrete coverage.
 - World-class architecture.
 - Book-selling CTAs.
 - Praise that attributes the framework to one author.
-- Author verdicts that sound cute but are not supported by evidence.
 
 ## Shareable Takeaway Patterns
 

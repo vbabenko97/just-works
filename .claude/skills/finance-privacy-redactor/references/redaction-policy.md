@@ -1,79 +1,44 @@
-# Finance redaction policy
+# Field rules for financial exports
 
-## Redaction philosophy
+## Select fields by purpose
 
-Financial documents often combine high-utility analytical fields with high-risk identifiers. The goal is not to make the document pretty. The goal is to remove identity, account, address, and contact data while keeping enough structure for financial analysis.
+List the fields to keep. Check the headings, units and cell contents locally for each export. A column labelled `category` can still contain a person's name.
 
-Use typed placeholders instead of partial masking. Partial masking such as keeping the last four digits can still leak information when combined with dates, merchants, or account snapshots. Preserve analytical semantics, not identifiers.
+| Source data | Treatment |
+|---|---|
+| Names, household members, phone numbers, email, postal addresses and precise locations | Omit. If the layout must stay intact, replace the whole value with a label such as `[REDACTED_PERSON_NAME]` or `[REDACTED_PHONE]`. |
+| IBANs, domestic account and routing numbers, payment cards, tax and government IDs | Omit or mask the entire value, including any visible suffix. Keep an account type such as `checking` when needed. |
+| Merchants, employers, payees and other counterparties | Use a category where possible. If grouping matters, give each distinct counterparty a stable token such as `[COUNTERPARTY_001]` within this export only. Keep the lookup table out of the copy. |
+| Dates, amounts, balances, fees, rates, quantities and currencies | Keep the values required for the calculation. Preserve signs, decimal precision and the distinction between missing data and zero. |
+| Transaction type, category, recurrence, merchant category codes, tickers and ISINs | Retain only what the task needs after checking for identifying details. |
+| Notes, transfer references, filenames and metadata | Exclude by default. If a detail matters, extract just that detail locally. |
 
-## High-risk data types
+## Check the source format
 
-Redact these aggressively:
+- **CSV and spreadsheets.** Verify the header, delimiter, quoting, decimal separator and date order. Use a parser that respects quoted line breaks. Export selected values into a fresh file to avoid carrying hidden sheets, comments or formulas.
+- **JSON.** Select known paths, including inside arrays. Inspect keys for private data. Stop on duplicate keys or ambiguous structure. Do not copy a whole object to retain a single field.
+- **PDFs, scans and plain text.** Extract locally. Check row boundaries and uncertain characters against the original. If an identifier and amount cannot be separated reliably, withhold the full disputed span, including the sign and fractional part. Preserve independent confirmed fields.
 
-- IBANs: country code, check digits, and bank/account structure. They identify a real account and may include routing information.
-- Domestic account numbers: especially when near labels such as account, acct, account no, routing, sort code, beneficiary account, settlement account, or payment account.
-- Payment cards: validate likely primary account numbers with Luhn when possible; redact even if spaced or hyphenated.
-- Government IDs: passport, ID card, national ID, driver license, SSN, EIN, TIN, taxpayer number, VAT ID, fiscal code, and local equivalents.
-- Contact data: email, phone, postal address, precise location, and address-like lines.
-- Names: personal names and household member names.
-- Exact counterparties: redact when the analysis only needs category or recurring grouping.
+## Synthetic examples
 
-## Preserve analytical value
+For spending analysis, reduce this export locally. The `Клієнт` and `Рахунок` columns identify the client and account. The note also contains an identifier.
 
-Keep:
-
-- Date, posting date, settlement date, tax year, pay period, and statement period.
-- Amount, balance, fee, interest, dividend, tax withheld, exchange rate, unit price, and quantity.
-- Currency and country-level jurisdiction when useful.
-- Operation type: card payment, bank transfer, incoming transfer, salary, tax payment, ATM withdrawal, refund, fee, interest, dividend, buy, sell, deposit, withdrawal.
-- Category and merchant category.
-- Recurring flag or inferred recurrence.
-- Account type, but not account number. Example: keep `checking account`; redact the actual account identifier.
-
-## Placeholder guidance
-
-Use the narrowest accurate placeholder:
-
-- `[REDACTED_IBAN]` for validated or highly likely IBANs.
-- `[REDACTED_CARD]` for likely payment cards.
-- `[REDACTED_ACCOUNT_NUMBER]` for account or routing identifiers.
-- `[REDACTED_TAX_ID]` for taxpayer, VAT, SSN, EIN, fiscal, or registration numbers.
-- `[REDACTED_PASSPORT_OR_ID]` for government document identifiers.
-- `[REDACTED_EMAIL]`, `[REDACTED_PHONE]`, `[REDACTED_ADDRESS]` for contact details.
-- `[REDACTED_PERSON_NAME]` for personal names.
-- `[COUNTERPARTY_001]` for exact merchant, payer, payee, employer, broker, or beneficiary names when grouping is useful.
-
-Use stable tokens only within the current redacted document. Do not include the original mapping in the user-facing result unless explicitly requested for local-only use.
-
-## False-positive checks
-
-Be careful not to redact:
-
-- Dates such as `2025-04-18`.
-- Amounts such as `1,234.56` or `EUR 120.00`.
-- Short reference codes that are not identity-bearing.
-- ISINs and tickers in brokerage reports, unless they identify an account or person.
-- Merchant categories, category labels, or operation types.
-
-If a value could be either an identifier or an analytical code, use the surrounding label. For example, `account: 123456789` should be redacted, while `MCC: 5411` should be preserved.
-
-## Recommended final response
-
-Return the cleaned content first, then the removed-data audit. Keep the audit concise.
-
-Example:
-
-```text
-Cleaned document:
-2026-01-05, grocery, card payment, EUR -42.18, [COUNTERPARTY_001], recurring=false
-2026-01-08, salary, incoming transfer, EUR 3200.00, [COUNTERPARTY_002], recurring=true
-
-Removed data types:
-- payment card numbers: 1
-- iban/account numbers: 1
-- personal names: present
-- exact counterparties: 2 stable tokens
-
-Manual review notes:
-- One address-like free-text memo was redacted as a precaution.
+```csv
+Дата;Клієнт;Рахунок;Сума;Валюта;Категорія;Тип;Примітка
+2026-01-05;Example Person;123456;-42,18;EUR;groceries;payment;"ref 123456; card"
 ```
+
+The copy keeps one transaction, its sign and its decimal separator.
+
+```csv
+Дата;Сума;Валюта;Категорія;Тип
+2026-01-05;-42,18;EUR;groceries;payment
+```
+
+When a layout must be preserved, use the field boundary to decide what to mask.
+
+| Input | Result |
+|---|---|
+| CSV under `phone;amount` with `202 555 01 23;125.00 EUR` | `[REDACTED_PHONE];125.00 EUR` |
+| Text `Phone: 202 555 01 23 125.00 EUR` with no confirmed split | `Phone: [NEEDS_REVIEW] EUR` |
+| JSON `{"account":{"value":"123456"},"amount":42.00}` | `{"account":"[REDACTED_ACCOUNT_NUMBER]","amount":42.00}` |

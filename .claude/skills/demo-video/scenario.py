@@ -19,7 +19,9 @@ Format (see example-scenario.txt):
 Blank lines separate steps. Lines starting with ">" are actions, other lines are the narration.
 Targets ("...") are the visible text, placeholder or label of an element (or a CSS selector).
 """
-import json, os, re, sys
+import json
+import re
+import sys
 
 SETTINGS = {
     "url": "url", "voice": "voice", "engine": "engine", "lang": "lang", "language": "lang",
@@ -66,16 +68,6 @@ def target(s):
     return q(s)
 
 
-def env(text):
-    """Expand $NAME / ${NAME} from the environment, so secrets never sit in the scenario file."""
-    def sub(m):
-        name = m.group(1) or m.group(2)
-        if name not in os.environ:
-            raise ValueError(f"environment variable {name} is not set (pass it on the command line: {name}=... make.sh ...)")
-        return os.environ[name]
-    return re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)", sub, text)
-
-
 def seconds_to_ms(s):
     m = re.match(r"^([\d.]+)\s*(ms|s|sec|secs|seconds?)?$", s.strip())
     if not m:
@@ -87,18 +79,23 @@ def seconds_to_ms(s):
 QUOTED = r"(\"[^\"]*\"|'[^']*'|“[^”]*”)"
 
 
+def text_input(kind, text, selector):
+    result = {"type": kind, "text": text}
+    if selector:
+        result["selector"] = target(selector)
+    if re.search(r"\$(?:\{[A-Za-z_][A-Za-z0-9_]*\}|[A-Za-z_][A-Za-z0-9_]*)", text):
+        result["expandEnv"] = True
+    return result
+
+
 def action(line, n):
     s = line.strip()
-    low = s.lower()
     m = re.match(rf"^(?:type|write|enter)\s+{QUOTED}(?:\s+(?:into|in|on)\s+(.+))?$", s, re.I)
     if m:
-        a = {"type": "type", "text": env(q(m.group(1)))}
-        if m.group(2):
-            a["selector"] = target(m.group(2))
-        return a
+        return text_input("type", q(m.group(1)), m.group(2))
     m = re.match(rf"^fill\s+(.+?)\s+with\s+{QUOTED}$", s, re.I)
     if m:
-        return {"type": "fill", "selector": target(m.group(1)), "text": env(q(m.group(2)))}
+        return text_input("fill", q(m.group(2)), m.group(1))
     m = re.match(rf"^(?:select|choose|pick)\s+{QUOTED}\s+(?:in|from)\s+(.+)$", s, re.I)
     if m:
         return {"type": "select", "value": q(m.group(1)), "selector": target(m.group(2))}
@@ -204,7 +201,8 @@ def parse(text):
         elif key == "mobile":
             sc["mobile"] = val.lower() in YES
             if sc["mobile"]:
-                sc.setdefault("viewport", {"width": 390, "height": 844}); sc.setdefault("scale", 2)
+                sc.setdefault("viewport", {"width": 390, "height": 844})
+                sc.setdefault("scale", 2)
         elif key == "cookies":
             sc["cookies"] = "dismiss" if val.lower() in YES | {"dismiss", "hide", "decline"} else val
         elif key == "recap":
@@ -234,11 +232,11 @@ def parse(text):
             continue
         if not line:
             if block:
-                say = " ".join(l for kind, l in block if kind == "say").strip()
+                say = " ".join(text for kind, text in block if kind == "say").strip()
                 acts = [a for kind, a in block if kind == "act"]
                 step = {"say": say, "actions": acts}
-                labels = [l for kind, l in block if kind == "label"]
-                cards = [l for kind, l in block if kind == "card"]
+                labels = [label for kind, label in block if kind == "label"]
+                cards = [card for kind, card in block if kind == "card"]
                 if labels:
                     step["label"] = labels[0]
                 if cards:

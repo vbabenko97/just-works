@@ -17,6 +17,7 @@ In code:
 - sentinel values that separate "not started" from "started and empty" (`None` against `[]`, `-1`, `""`);
 - collections of ids named for a phase (`pending`, `in_flight`, `deleting`);
 - counters that stand for a phase (a retry count, a step index, a generation or epoch number);
+- a worker claim, lease, generation, or attempt token that is not returned atomically or is missing from late callback writes;
 - fields that are always written together, or a getter that folds several fields into one answer;
 - methods that must be called in a fixed order;
 - an `await`, a callback, or a timer between a check of the phase and the write that depends on it;
@@ -47,7 +48,7 @@ In data:
 | Stuck state | A non-terminal state with no exit on some path: no timeout, or a crash after the write leaves the entity there |
 | Unhandled event | A valid event arrives in a state that has no branch for it and is dropped or half-applied |
 | Race | The phase is checked and written in separate steps, and two actors can interleave |
-| Stale continuation | Work that finishes after the phase moved on writes its result anyway, such as a late response or a callback after cancel |
+| Stale continuation | Work that finishes after the phase moved on writes its result anyway, such as a late response after cancel or a callback from attempt 1 after attempt 2 is running; inspect whether its conditional write includes the attempt, lease, or generation that claimed the work |
 | Partial transition | Several fields change in separate writes, and an error between them leaves the entity half-moved |
 | Divergent copies | Two modules compute the phase differently and can disagree |
 | Leak | A paired operation is not undone on every exit from the state that started it |
@@ -110,5 +111,6 @@ Check what the diff touches. List an older problem in the same lines separately,
 - Does it add a state or an event without updating the table, every branch on the state, the column constraint, and the tests?
 - Does it write the state field outside the owning module, or compare raw status strings there?
 - Does it put an `await`, a timer, or a retry between a check of the state and the write that depends on it?
+- Does an atomic claim return a monotonic attempt, lease, or generation token, and do all late success, failure, and timeout writes check it as well as the expected state?
 - Does an error path leave the state written and the work undone, or the work done and the state unwritten?
 - Does a new non-terminal state have a way out on every path, including timeout and cancel?

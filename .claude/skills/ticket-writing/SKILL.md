@@ -100,7 +100,7 @@ Rule: if it's searchable, filterable, sortable, or automatable, it belongs in a 
 **Parent:** <id or none>
 **Blocked by:** <ids>
 **Relates to:** <ids>
----
+
 <ticket body>
 ```
 
