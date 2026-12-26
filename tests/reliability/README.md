@@ -13,6 +13,9 @@ in a separate process with a temporary home. For `test_owner_policy.py`, that
 home contains a test registry pointing to the checkout's plugin. Running the
 same test directly checks the plugin in the user's Claude registry instead.
 The demo input test uses Node.js 18 or later with synthetic values and requires no browser.
+The [skill routing tests](../skills/test_skill_routing.py) use Ruby's standard
+`YAML.safe_load` to read skill and agent metadata. They require `ruby` on
+`PATH` with its standard YAML and JSON libraries.
 The runner skips the separate installed-cache test.
 It runs no live model evaluations. Review the suite files before running it.
 Do not pin a discovery-based runner in the agent allowlist, since a new test

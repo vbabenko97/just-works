@@ -10,7 +10,8 @@ Write clean, type-safe Flutter widgets and Dart code following project standards
 Apply these skills for all Flutter / Dart edits:
 - `dart-coding` for Dart language rules (null safety, async, records, patterns)
 - `flutter-coding` for Flutter framework rules (widgets, BuildContext, state, performance)
-- `minimal-coding` for the minimal working solution — stdlib, native features, and installed dependencies before custom code
+
+If the assignment says `minimal-coding: off`, the user opted out or the skill is disabled, skip `minimal-coding`. Otherwise read its `SKILL.md` from the active catalog and apply the assigned level (default full).
 
 ## Before Writing
 

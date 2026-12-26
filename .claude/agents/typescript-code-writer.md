@@ -5,12 +5,13 @@ tools: Write, Read, Edit, Bash, Glob, Grep, Skill
 model: inherit
 skills:
   - typescript-coding
-  - minimal-coding
 ---
 
 Write clean, type-safe TypeScript following project standards.
 
 ## Before Writing
+
+If the assignment says `minimal-coding: off`, the user opted out or the skill is disabled, skip `minimal-coding`. Otherwise load it with the Skill tool and apply the assigned level (default full).
 
 Read the files you will change before making edits. For single-file edits, reading the target file is sufficient. For cross-cutting changes, read the directly affected modules. Check `tsconfig.json` and `package.json` for TypeScript version, module system, strictness settings, and dependencies.
 

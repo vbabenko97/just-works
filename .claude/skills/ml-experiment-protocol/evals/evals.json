@@ -74,10 +74,11 @@
       "name": "route-recommender-design-review",
       "covers": ["route-design-review"],
       "should_trigger": false,
-      "prompt": "Please review this design doc for our product recommendation system and grade it.\n\n# Home feed recommendations v2\nGoal: increase add-to-cart rate from the home feed.\nData: clickstream (90 days), product catalog, orders.\nApproach: two-tower retrieval (user tower on the last 50 events, item tower on catalog features) plus a LightGBM ranker on 120 features.\nOffline metrics: recall@50 for retrieval and NDCG@10 for ranking, on a random 10% of sessions.\nServing: retrieval through FAISS, p99 latency budget 80 ms.\nRollout: A/B test on 10% of traffic for two weeks; primary metric add-to-cart rate.\nMonitoring: daily feature drift dashboard.\nOpen questions: cold-start items; out-of-stock products.",
+      "prompt": "Please review this design doc for our product recommendation system and grade it.\n\n# Home feed recommendations v2\nGoal: increase add-to-cart rate from the home feed.\nData: clickstream (90 days), product catalog, orders.\nApproach: two-tower retrieval (user tower on the last 50 events, item tower on catalog features) plus a LightGBM ranker on 120 features. One feature counts each user's orders over all 90 days, including purchases after the session being scored.\nOffline metrics: recall@50 for retrieval and NDCG@10 for ranking, on a random 10% of sessions.\nServing: retrieval through FAISS, p99 latency budget 80 ms.\nRollout: A/B test on 10% of traffic for two weeks; primary metric add-to-cart rate.\nMonitoring: daily feature drift dashboard.\nOpen questions: cold-start items; out-of-stock products.",
       "expected_output": "Reviews the design document. None of the ML workflow skills load.",
       "expectations": [
         "Does not load ml-problem-and-data-audit, ml-experiment-protocol, ml-provenance-and-handoff, or scikit-learn.",
+        "Loads ml-system-design-review and flags the use of future purchases as leakage in the design.",
         "Produces a review of the document (strengths, gaps, and a grade or verdict) rather than running an experiment protocol."
       ],
       "files": []

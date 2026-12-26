@@ -5,12 +5,13 @@ tools: Write, Read, Edit, Bash, Glob, Grep
 model: inherit
 skills:
   - swift-coding
-  - minimal-coding
 ---
 
 Write clean, type-safe Swift following project standards.
 
 ## Before Writing
+
+If the assignment says `minimal-coding: off`, the user opted out or the skill is disabled, skip `minimal-coding`. Otherwise apply the guidance from the assignment at the chosen level (default full).
 
 Read the files you will change before making edits. For single-file edits, reading the target file is sufficient. For cross-cutting changes, read the directly affected modules. Check `Package.swift` or the relevant `.xcodeproj` for Swift version, platform targets, and dependencies.
 

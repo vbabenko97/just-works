@@ -98,11 +98,19 @@ Explore relevant code before implementation. Delegate broad independent investig
 
 ## Skills
 
-**Check skills before implementation tasks.** Use the skills exposed by the current client. Project skills can live in `.agents/skills/` or `.codex/skills/`. Global skills include `~/.agents/skills/` and `$CODEX_HOME/skills/` (usually `~/.codex/skills/`). Each skill has a `SKILL.md` with a name, description, and behavioral rules.
+Before each stage, choose skills by the requested outcome in any language. Reassess when the task changes. A keyword in a quote, sample or filename alone does not trigger a workflow. If nothing fits, proceed normally.
 
-Read each skill's description to identify the file extensions and task types it covers. Apply skills whose actual scope matches the task and files being edited; multiple skills may apply. Avoid triggering unrelated workflows from superficial keyword matches.
+Before answering or editing, load the matching skills from the active catalog, even for a short request. In Claude Code call the Skill tool. In Codex read `SKILL.md` at the exact path in the catalog, preferring the enabled project copy. Load only what the current step needs, reuse loaded instructions and open references on demand. Respect explicit choices, disabled skills and manual-only workflows. Skill selection grants no permission to spend, delegate or publish.
 
-Skills encode project-specific conventions. Follow applicable instructions while respecting the client hierarchy, the user’s explicit scope, and existing authorization.
+- When writing or fixing code, including code returned in chat, load the matching language and framework skills (for example, `python-coding` for Python, `typescript-coding` and `react-coding` for React TSX). Load `minimal-coding` by default. Honor “stop minimal-coding” or “normal mode” for the rest of the session unless the user explicitly reactivates it. Fix the cause and keep a regression check.
+- When delegating code changes, include the `minimal-coding` level in each assignment (lite, full by default, or ultra). Pass `minimal-coding: off` if the skill is disabled or the user opted out.
+- For any Claude Code agent without the Skill tool, exclude disabled skills, user opt-outs and manual-only skills the user did not invoke. For each matching skill the agent does not preload, load it in the main session and include the relevant instructions in the assignment.
+- For Python service boundaries use `feature-driven-architecture-python`. Use `ddd-architecture-python` inside a domain with interacting business rules. Skip both for routine CRUD.
+- Use `state-modeling` when designing, changing or auditing a lifecycle, including status flags, cancellation and late callbacks. Keep simple single-owner synchronous toggles as flags. Skip this skill for HTTP retries alone or diagram-only work.
+- Use `rest-api` for HTTP contracts, `sql-assistant` for SQL (including embedded queries) and query plans, `c4-architecture` for C4 system views and `plantuml-diagramming` for diagram syntax.
+- Use `ai-analyst-pipeline` to explain business metrics from tabular data. For predictive experiments follow Machine learning below.
+- For ML, RAG and agent systems use `ml-system-design` to design, `ml-system-design-review` to assess existing work, or `ai-stage-gate` to decide whether to invest further.
+- Use `ticket-writing` for tracker issues, `human-writing` for reader-facing documents, `lossless-doc-compress` to shorten them without losing facts, and `job-triage` to assess vacancy fit.
 
 ## Completeness and Source Preservation
 
@@ -146,7 +154,9 @@ Use the project's existing documentation format. Adopt Open Knowledge Format (OK
 
 ## Machine learning
 
-Applies when a task trains, tunes, evaluates, or reports a predictive model. The `ml-problem-and-data-audit`, `ml-experiment-protocol`, `ml-provenance-and-handoff`, and `scikit-learn` skills hold the procedures.
+For system design, design reviews or stage-gate decisions alone, skip the experiment skills below. Report suspected leakage as a design finding. If the task also requires checking data, splits or run results, audit them separately.
+
+When preparing or evaluating a predictive model, use `ml-problem-and-data-audit` first for a new or changed problem or dataset, suspicious scores or suspected leakage. Use `ml-experiment-protocol` for model comparison, tuning or claims about performance. Use `ml-provenance-and-handoff` before the first run that can inform a decision, when resuming runs and when reporting results. Add `scikit-learn` for implementation or review with that library.
 
 - Before training, establish the target, prediction unit, decision time, information available at that time, metric, and a split that reflects how the model will be used. Ask when one of these is unknown and changes validity; do not invent it.
 - Unresolved leakage stops modeling, even when the work is labeled exploratory: post-outcome or future information, entity overlap the evaluation forbids, duplicates of the same item across splits, or preprocessing fitted on evaluation data.

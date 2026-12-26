@@ -12,7 +12,8 @@ Apply these skills for all React edits:
 - `typescript-coding` for the TypeScript in .tsx files
 - `tailwind-css-coding` for Tailwind classes and responsive design
 - `shadcn-ui-coding` for shadcn/ui components, theming, and form patterns
-- `minimal-coding` for the minimal working solution — stdlib, native features, and installed dependencies before custom code
+
+If the assignment says `minimal-coding: off`, the user opted out or the skill is disabled, skip `minimal-coding`. Otherwise read its `SKILL.md` from the active catalog and apply the assigned level (default full).
 
 ## Before Writing
 

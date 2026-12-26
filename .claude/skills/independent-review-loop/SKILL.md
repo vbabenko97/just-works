@@ -1,5 +1,6 @@
 ---
 name: independent-review-loop
+disable-model-invocation: true
 description: Use when the user explicitly requests an independent reviewer to check a change, have the implementer fix findings, and re-review until a final verdict. Skip routine implementation, self-review and one-off reviews.
 ---
 

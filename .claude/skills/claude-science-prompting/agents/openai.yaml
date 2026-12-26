@@ -6,6 +6,6 @@ interface:
 policy:
   products:
   - chatgpt
-  - api
+  - codex
   - atlas
   allow_implicit_invocation: true

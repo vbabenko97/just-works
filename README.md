@@ -53,7 +53,9 @@ Use the global installer for Codex setup. This repo's `.codex/config.toml` also 
 
 **Commands** — `project-docs` and `git-sync` (Claude & Codex), `plan-reviewer` (Codex).
 
-**Skills** — applied automatically based on task intent or, for language and framework skills, the file type being edited. In Claude Code, path-scoped rules in `.claude/rules/` tell a session to load the matching skill when it first reads or writes a Python, TypeScript, React, C#, Swift, Dart or SQL file.
+**Skills** — describe the task in your own words. [Claude Code](CLAUDE.md#skills) and [Codex](AGENTS.md#skills) use the requested outcome to choose skills at each step. For example, asking for a RAG design points to `ml-system-design`. Asking for a review of an existing design points to `ml-system-design-review`. Translating either request calls for neither skill.
+
+The model can miss a match. To select a skill yourself, use `/skill-name` in Claude Code or `$skill-name` in Codex. Invoke `goal`, `independent-review-loop` and `staged-docs` explicitly. [Check what actually loaded](docs/architecture.md#skill-selection).
 
 | Area | Skills |
 |---|---|
@@ -81,7 +83,7 @@ Use the global installer for Codex setup. This repo's `.codex/config.toml` also 
 | GitHub profile and README presentation | `github-presentation`, invoke manually |
 | Delegated task execution | [`/goal`](.claude/skills/goal/README.md) coordinates Claude specialists and an optional Codex review. [`$goal`](.codex/skill-overrides/goal/README.md) uses the roles available in the active Codex session. |
 | Independent review | [`independent-review-loop`](.claude/skills/independent-review-loop/SKILL.md) runs bounded review and fix rounds. A second recurrence of the same blocker [pauses work for an architecture review](.claude/skills/independent-review-loop/SKILL.md#handle-recurring-blockers). Invoke with `/independent-review-loop` in Claude or `$independent-review-loop` in Codex. |
-| Behavioral modes | `minimal-coding`<br>`i-have-adhd` output shaped for a reader with ADHD, invoke with `/i-have-adhd` |
+| Behavioral modes | `minimal-coding` applies by default while writing code. Say “stop minimal-coding” to opt out for the session, including delegated edits. Invoke it explicitly to turn it back on.<br>`i-have-adhd` output shaped for a reader with ADHD, invoke with `/i-have-adhd` |
 
 **Permission rules** — this repo's `.claude/settings.json` denies `Read` access to `.env` files except `.env.example`, `*.pem`, `*.key`, credentials, cloud configs, SSH keys, Terraform state, and database files. The global install template, `settings.json.default`, has an empty deny-list.
 
@@ -111,6 +113,8 @@ Run these commands from this checkout. Add `--claude-only` or `--codex-only` to 
 `--check-skills` compares the installed packages against this checkout without writing to your home directory. It fails on missing, changed or unexpected package files, different Unix executable permissions, or a missing or duplicate entry for a current package in `~/.just-works-manifest`. A record for a retired package produces a warning. The check leaves unrelated top-level skills alone.
 
 `--skills-only` backs up the selected collections by default, updates their files and ownership records, and verifies the installed files. It leaves agents, instructions, commands, settings, visibility rules and hooks alone. Updates drop records for retired packages that are already absent. Retired packages still on disk stay in the manifest until you remove them or run `./install.sh --skills-only --prune`.
+
+To update automatic selection without a full install, also merge the **Skills** and **Machine learning** sections from [CLAUDE.md](CLAUDE.md#skills) into `~/.claude/CLAUDE.md` and from [AGENTS.md](AGENTS.md#skills) into `~/.codex/AGENTS.md`. For delegated edits, merge the `*-code-writer.md` files from [.claude/agents](.claude/agents/) into `~/.claude/agents/` and the `*-code-writer.toml` files from [.codex/agents](.codex/agents/) into `~/.codex/agents/`. Preserve local instructions and start a fresh session. A skill disabled or set to manual use in your client stays that way.
 
 Skills-only backups go to `~/just-works-backups/skills-only/<timestamp>/`. The shell installer rotates them separately so frequent updates preserve full backups. When runs share a timestamp, each gets its own directory, for example `20260102_030405` and `20260102_030405-000001`. Each counts as one backup. Rotation recognizes numbered directories only if they contain the installer's `.just-works-backup` marker.
 
@@ -212,7 +216,7 @@ To update a plugin, run `claude plugin marketplace update just-works`, then `cla
 
 ## Local checks
 
-From the repository root, run `python3 tests/run_checks.py` in your own terminal. It runs the installer, repository policy, plugin source and skill tests in sequence. The [test guide](tests/reliability/README.md) separates these checks from installed-plugin verification and live model evaluations.
+From the repository root, run `python3 tests/run_checks.py` in your own terminal. It runs the installer, repository policy, plugin source and skill tests in sequence. The tests also use Node.js 18 or later and Ruby with its standard YAML and JSON libraries. The [test guide](tests/reliability/README.md) separates these checks from installed-plugin verification and live model evaluations.
 
 ## Project Structure
 
