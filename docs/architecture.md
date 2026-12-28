@@ -67,6 +67,8 @@ The [Claude Code](../CLAUDE.md#skills) and [Codex](../AGENTS.md#skills) instruct
 
 [Routing tests](../tests/skills/test_skill_routing.py) check each skill's name and description, Codex product restrictions, and the invocation settings for automatic and manual workflows. They check that code writers' instructions cover the assigned coding level and account for [tools Claude Code withholds](https://code.claude.com/docs/en/sub-agents#restrict-which-tools-a-subagent-can-use) through `disallowedTools`.
 
+The [behavior cases](../evals/behavior/README.md) pair requests with expected actions. The offline scorer checks recorded loads separately from answer quality. A comparison that inserts skill text directly in the request measures only the effect of that text.
+
 To check a live client, start a fresh session and describe the task without naming a skill. Look for a successful Claude Code `Skill` call or a successful Codex read of the matching `SKILL.md`. For a delegated task, also check the agent's preloaded skills and the instructions in the assignment. A catalog entry or a mention in the answer only identifies a candidate. In a separate session, ask for a translation of the same request and check that the original workflow stays idle.
 
 If a skill is missing, check its installation and visibility. In [Claude Code](https://code.claude.com/docs/en/skills), `/skills` saves project choices in `.claude/settings.local.json`. Check `skillOverrides` in `~/.claude/settings.json` for user-wide restrictions. In [Codex](https://learn.chatgpt.com/docs/build-skills), check which copy is enabled and look for `policy.allow_implicit_invocation` in that package's `agents/openai.yaml`. A user can restrict a skill even when the shared instructions name it.

@@ -19,6 +19,9 @@ The [skill routing tests](../skills/test_skill_routing.py) use Ruby's standard
 The [staged-docs tests](../skills/test_staged_docs.py) exercise proposals,
 snapshots, the review page and decisions in temporary directories. They need
 Python 3.10 or later and a loopback socket.
+The [behavior tests](../skills/test_behavior_evals.py) check the
+[offline scorer](../../evals/behavior/README.md) with synthetic observations
+for both clients. They use the Python standard library.
 The runner skips the separate installed-cache test.
 It runs no live model evaluations. Review the suite files before running it.
 Do not pin a discovery-based runner in the agent allowlist, since a new test

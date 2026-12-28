@@ -224,6 +224,8 @@ From the repository root, run `python3 tests/run_checks.py` in your own terminal
 
 The runner checks file patterns against synthetic paths. To test how the installed Claude Code applies them, run the [separate permissions check](tests/reliability/README.md#claude-code-permissions). Neither check calls a live model.
 
+The [offline comparisons](evals/behavior/README.md) prepare tasks for Claude Code and Codex and score recorded results. They distinguish skill selection from answer quality. Run `python3 tests/skills/test_behavior_evals.py` to check the scorer with synthetic data. The separate [quoted-text experiment](evals/quoted-text-false-positives/README.md) includes a live agent runner that can use quota.
+
 ## Project Structure
 
 ```
@@ -249,7 +251,7 @@ plugins/
   product-analyst/  # Read-only product investigation plugin
 scripts/verify/     # bulk_mutate.py, verify_tree_equivalence.py, policy and maintenance helpers
 tests/              # Installer, reliability, /goal and skill tests
-evals/              # Real-agent tasks that compare runs with and without this harness
+evals/              # Offline instruction and skill comparisons, live quoted-text experiment
 docs/               # Architecture, plugin procedures and guard notes
 install.sh          # Global installer
 install.bat         # Older Windows installer

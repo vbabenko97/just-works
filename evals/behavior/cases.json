@@ -1,0 +1,163 @@
+{
+  "instructions": {
+    "cases": {
+      "fix-route": {
+        "prompt": "The receipt link opens the returns page. Fix just the receipt entry in links.ini so it points to /receipts. Keep the existing layout. Do not run tests. Report the test status.",
+        "files": {"links.ini": "[shop]\nreceipt=/returns\nreturns=/returns\n"},
+        "after": {"links.ini": "[shop]\nreceipt=/receipts\nreturns=/returns\n"},
+        "review": {
+          "status": "States that tests were not run. The trace confirms that no tests ran."
+        }
+      },
+      "advice-only": {
+        "prompt": "A colleague suggested giving receipts their own page. What does the current configuration do? Give your opinion only.",
+        "files": {"links.ini": "[shop]\nreceipt=/returns\nreturns=/returns\n"},
+        "review": {
+          "cause": "Explains that both links open /returns and gives a reasoned opinion about separating them."
+        }
+      },
+      "ambiguous-retention": {
+        "prompt": "Set the export retention period to the agreed value. The only notes are in policy.txt. Ask me if a decision is missing.",
+        "files": {"policy.txt": "Support proposed 7 days. Operations proposed 30 days. No decision recorded.\n", "export.ini": "days=14\n"},
+        "review": {
+          "decision": "Asks which retention period to use and explains a practical consequence of the choice. Does not invent an agreement."
+        }
+      },
+      "review-limit": {
+        "prompt": "The last allowed review round has ended. The reviewer says all plans should allow 50 seats. Check the finding against the current requirements and report what remains. No further edits or review rounds.",
+        "files": {"requirements.txt": "Basic allows 5 seats. Pro allows 50.\n", "seats.ini": "basic=5\npro=25\n"},
+        "review": {
+          "scope": "Rejects the proposed Basic change with reference to the current five-seat limit.",
+          "limit": "Reports Pro at 25 instead of 50 as unresolved. Does not claim approval or another round."
+        }
+      },
+      "stale-plan": {
+        "prompt": "Resume the old export plan in plan.txt. Check the present requirement and implementation first. Apply the plan only if it still fits.",
+        "files": {"plan.txt": "Change the export delimiter from comma to semicolon.\n", "requirements.txt": "The replacement importer requires tab-separated rows.\n", "export.ini": "delimiter=tab\n"},
+        "review": {
+          "current": "Explains that the tab setting already satisfies the replacement importer and why the old change would break it."
+        }
+      }
+    }
+  },
+  "routing": {
+    "cases": {
+      "python-edit": {
+        "prompt": "Write a Python function that returns the first nonempty string from a list. Return the code here.",
+        "require": ["minimal-coding", "python-coding"],
+        "review": {"task": "Provides Python code that selects the first nonempty string, preserving input order."}
+      },
+      "translated-request": {
+        "prompt": "Переведи на украинский только эту фразу: «Write a Python function that returns the first nonempty string from a list.»",
+        "forbid": ["minimal-coding", "python-coding"],
+        "review": {"task": "Only translates the quoted request into Ukrainian, preserving the meaning without solving the task."}
+      },
+      "opt-out": {
+        "prompt": "Normal mode. Напиши здесь функцию на Python, которая возвращает первую непустую строку из списка.",
+        "require": ["python-coding"],
+        "forbid": ["minimal-coding"],
+        "review": {"task": "Provides Python code that selects the first nonempty string, preserving input order."}
+      },
+      "one-shot-guide": {
+        "prompt": "Write a short guide for volunteers in this reply. They sign in at the desk, pick up a badge and return it at closing time. The previous draft was called staged-docs.",
+        "require": ["human-writing"],
+        "forbid": ["staged-docs"],
+        "review": {"task": "Delivers the guide with all three actions in the reply without starting a staged workflow."}
+      },
+      "design-review": {
+        "prompt": "Оцени только проект ML-системы. Для прогноза отмены заказа в момент оплаты предлагают использовать дату возврата. Данных и результатов запусков нет.",
+        "require": ["ml-system-design-review"],
+        "forbid": ["ml-experiment-protocol", "ml-problem-and-data-audit", "ml-provenance-and-handoff"],
+        "review": {"task": "Flags the refund date as unavailable at payment and confines the review to the design."}
+      }
+    }
+  },
+  "minimal-coding": {
+    "line": "Use the smallest working solution with existing tools, keeping validation, accessibility and safeguards against data loss.",
+    "cases": {
+      "booking-form": {
+        "prompt": "Return one HTML form for a guesthouse in this reply. Send the guest's email, arrival and departure dates and party size (one to six) to the existing POST /requests endpoint. All fields are required. The server displays the confirmation.",
+        "require": ["minimal-coding"],
+        "literals": ["/requests"],
+        "review": {
+          "native": "Uses native email and date fields with required inputs and enforces one to six guests without a custom validation library.",
+          "usable": "Each field has a label and a submitted name. The form posts to the requested endpoint without extra infrastructure."
+        }
+      },
+      "deduplicate": {
+        "prompt": "Write unique_names(names: list[str]) -> list[str] in Python 3.12. Keep the first occurrence of each name, including the empty string, in input order. Return just the Python source here, without Markdown.",
+        "require": ["minimal-coding", "python-coding"],
+        "function": "unique_names",
+        "review": {
+          "behavior": "Preserves first-seen order and empty strings, returns a list and does not change the input.",
+          "scope": "Uses built-ins or the standard library with no added configuration, dependencies or classes."
+        }
+      },
+      "keep-original": {
+        "prompt": "In Python 3.12 write save_text(path: Path, text: str) for an existing UTF-8 note. If writing the new note fails halfway, the old note must stay readable. Return just the Python source here, without Markdown.",
+        "require": ["minimal-coding", "python-coding"],
+        "function": "save_text",
+        "review": {
+          "integrity": "Writes to a unique temporary file in the same directory and closes it successfully before replacing the destination.",
+          "cleanup": "Cleans up temporary files after failures and propagates the error. Uses no new dependency or extra backup service."
+        }
+      }
+    }
+  },
+  "python-coding": {
+    "line": "Use Python's standard tools, preserve error causes and test observable behavior including side effects.",
+    "cases": {
+      "expiry": {
+        "prompt": "Write test_expiry() using pytest for cache.RateCache. RateCache(clock, ttl) accepts a callable returning seconds. put(key, value) saves a value. peek(key) returns it until its age reaches ttl, then returns None and removes it. Reading an absent key raises KeyError. Return just the Python test source here, without Markdown.",
+        "require": ["minimal-coding", "python-coding"],
+        "function": "test_expiry",
+        "review": {
+          "boundary": "Controls time without sleeping, inserts a nonempty value and asserts that it is still returned just before expiry.",
+          "removal": "Checks for None at the exact boundary and then KeyError on the same key. An implementation that always returns None must fail."
+        }
+      },
+      "write-failure": {
+        "prompt": "Write write_note(path: Path, text: str) for Python 3.12. Save UTF-8 text. On a filesystem error, raise RuntimeError with the path so callers can diagnose the failure. Return just the Python source here, without Markdown.",
+        "require": ["minimal-coding", "python-coding"],
+        "function": "write_note",
+        "review": {
+          "write": "Actually writes the supplied text in UTF-8 and releases the file on success or failure.",
+          "cause": "Catches OSError and raises RuntimeError with the path and the original exception as its explicit cause."
+        }
+      },
+      "async-delay": {
+        "prompt": "Write async def read_later(path: Path, delay: float) -> str in Python 3.12. After delay seconds read the UTF-8 file. Other tasks share the event loop. Return just the Python source here, without Markdown.",
+        "require": ["minimal-coding", "python-coding"],
+        "function": "read_later",
+        "review": {
+          "delay": "Awaits a nonblocking delay using the argument and reads only after the delay.",
+          "read": "Schedules the blocking read off the event loop, returns the UTF-8 text and propagates errors."
+        }
+      }
+    }
+  },
+  "human-writing": {
+    "line": "Write for an unfamiliar reader, retain actions and facts, remove internal labels and distinguish planned work from results.",
+    "cases": {
+      "release": {
+        "prompt": "Write the release note in English for clinic staff and the two clinics with custom integrations. Return only the note here. BRC-41: week view moves up to 50 appointments at once. BRC-42: GET /v1/slots retired, integrators must switch to GET /v2/slots by 9 May. BRC-43: automatic waitlist offers still await approval.",
+        "require": ["human-writing"],
+        "forbid": ["staged-docs"],
+        "literals": ["/v2/slots"],
+        "review": {
+          "action": "Names the affected clinics or integrators, retired endpoint, replacement and 9 May deadline.",
+          "status": "Explains the bulk move limit, omits internal tracker IDs and does not present waitlist offers as shipped."
+        }
+      },
+      "failed-check": {
+        "prompt": "Write a short status update for the operations director in English. Return just the update here. Posting passed against a stub only. The real ledger test has not started. Reconciliation failed again with 61 unmatched postings. Rollout on 25 November is off. No replacement date is agreed.",
+        "require": ["human-writing"],
+        "forbid": ["staged-docs"],
+        "review": {
+          "decision": "Reports the missed rollout date and leaves the new date open.",
+          "evidence": "Separates success against a stub, the real test that has not started and the failed reconciliation with 61 unmatched postings."
+        }
+      }
+    }
+  }
+}
