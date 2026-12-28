@@ -19,23 +19,23 @@ Two parallel provider directories plus distribution scaffolding:
 - `flutter-code-writer` (Dart/Flutter)
 
 Two more writers take the same kind of delegated workstream for their file types:
-- `prompt-writer` (Claude Opus)
+- `prompt-writer` (prompts and model instructions for any target)
 - `diagrammer` (PlantUML, C4-PlantUML)
 
 The rest are task agents — `reviewer`, `test-runner`, `docs-agent`, `refactor-agent`, `cv-claim-verifier` (read-only factual review of application material) — and a personal-finance set (`personal-cfo-agent`, `risk-officer-agent`, `investment-committee-agent`, `career-capital-agent`).
 
-**Skills** come from [one directory](../.claude/skills/). Each client gets 84 packages. A top-level directory with a `SKILL.md` defines a package. Evaluation workspaces, Python caches, local bridge settings and logs, and personal MSCA reference files stay out of the installation.
+**Skills** come from [one directory](../.claude/skills/). Each client gets 85 packages. A top-level directory with a `SKILL.md` defines a package. Evaluation workspaces, Python caches, local bridge settings and logs, and personal MSCA reference files stay out of the installation.
 
 Edit shared content once. Keep client metadata with the package. For example, [Claude's frontmatter](../.claude/skills/staged-docs/SKILL.md) and [Codex's invocation policy](../.claude/skills/staged-docs/agents/openai.yaml) each require explicit invocation of `staged-docs`. When the workflow itself differs, put a complete replacement with the same name under the client's `skill-overrides/`. The installer rejects an override without a matching source package or its own `SKILL.md`. [Codex goal](../.codex/skill-overrides/goal/SKILL.md) uses native roles and excludes the [Claude bridge](../.claude/skills/goal/README.md).
 
-The 68 relative directory links under `.codex/skills/` preserve this checkout's existing discovery paths. A new global package needs no project link. Only add one when the package should also appear in this repository's Codex sessions. The installers and npm package use the source directories directly, so installation works on checkouts without symlink support.
+The 69 relative directory links under `.codex/skills/` preserve this checkout's existing discovery paths. A new global package needs no project link. Only add one when the package should also appear in this repository's Codex sessions. The installers and npm package use the source directories directly, so installation works on checkouts without symlink support.
 
 The collections cover these tasks.
 - coding standards per language
 - architecture patterns (DDD, feature-driven)
 - lifecycles and state machines (`state-modeling`)
 - cross-dialect SQL (`sql-assistant`)
-- model-specific prompting (`opus-5-6-prompting`, `claude-science-prompting`)
+- prompt writing and review (`prompting`, `opus-5-6-prompting`, `claude-science-prompting`)
 - ML and document work (`ml-system-design`, `ml-system-design-review`, `ai-stage-gate`, `lossless-doc-compress`, `human-writing`, `staged-docs`; `staged-docs` is manual-only)
 - ML experiment discipline (`ml-problem-and-data-audit`, `ml-experiment-protocol`, `ml-provenance-and-handoff`, `scikit-learn`)
 - web interface design and predictive usability evaluation (`design`)
@@ -65,13 +65,15 @@ Dependency direction: Agents → Skills (declared in the agent definition). Comm
 
 The [Claude Code](../CLAUDE.md#skills) and [Codex](../AGENTS.md#skills) instructions ask the model to choose enabled skills for the current step. For example, a design review flags a proposed feature that uses future data. Checking the actual dataset or a suspicious score calls for a separate [data audit](../AGENTS.md#machine-learning). When the task changes, the model can load another skill and reuse instructions it has already read. This requires no extra hook or model call to classify the request.
 
-[Routing tests](../tests/skills/test_skill_routing.py) check each skill's name and description, Codex product restrictions, and the invocation settings for automatic and manual workflows. They check that code writers' instructions cover the assigned coding level and account for [tools Claude Code withholds](https://code.claude.com/docs/en/sub-agents#restrict-which-tools-a-subagent-can-use) through `disallowedTools`.
+The main session and both `prompt-writer` agents use [`prompting`](../.claude/skills/prompting/SKILL.md) for model instructions. The target determines which enabled specialist to add. For example, a Codex session writing a prompt for Opus 5.6 also loads `opus-5-6-prompting`. A shared instruction for both clients needs only the common skill. Claude Science research prompts can also use `claude-science-prompting`. Routine delegation and translating a quoted request do not trigger prompt writing.
+
+[Routing tests](../tests/skills/test_skill_routing.py) check each skill's name and description, Codex product restrictions, and the invocation settings for automatic and manual workflows. They check the prompt writers' access to specialists and that code writers' instructions cover the assigned coding level and account for [tools Claude Code withholds](https://code.claude.com/docs/en/sub-agents#restrict-which-tools-a-subagent-can-use) through `disallowedTools`.
 
 The [behavior cases](../evals/behavior/README.md) pair requests with expected actions. The offline scorer checks recorded loads separately from answer quality. A comparison that inserts skill text directly in the request measures only the effect of that text.
 
 To check a live client, start a fresh session and describe the task without naming a skill. Look for a successful Claude Code `Skill` call or a successful Codex read of the matching `SKILL.md`. For a delegated task, also check the agent's preloaded skills and the instructions in the assignment. A catalog entry or a mention in the answer only identifies a candidate. In a separate session, ask for a translation of the same request and check that the original workflow stays idle.
 
-If a skill is missing, check its installation and visibility. In [Claude Code](https://code.claude.com/docs/en/skills), `/skills` saves project choices in `.claude/settings.local.json`. Check `skillOverrides` in `~/.claude/settings.json` for user-wide restrictions. In [Codex](https://learn.chatgpt.com/docs/build-skills), check which copy is enabled and look for `policy.allow_implicit_invocation` in that package's `agents/openai.yaml`. A user can restrict a skill even when the shared instructions name it.
+If a skill is missing, check its installation and visibility. In [Claude Code](https://code.claude.com/docs/en/skills), `/skills` saves project choices in `.claude/settings.local.json`. Check `skillOverrides` in `~/.claude/settings.json` for user-wide restrictions. A `user-invocable-only` skill can appear in the command list while absent from the model's list in `/context`. It requires explicit user invocation. In [Codex](https://learn.chatgpt.com/docs/build-skills), check which copy is enabled and look for `policy.allow_implicit_invocation` in that package's `agents/openai.yaml`. A user can restrict a skill even when the shared instructions name it.
 
 Run `codex debug prompt-input` in the project to inspect the initial skill list without calling a model. If a manual skill appears there, check its `agents/openai.yaml`. Codex 0.180.0 [ignores the file](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/ext/skills/src/loader/metadata.rs) when it encounters an unknown product such as `api`, so automatic selection defaults to enabled. Omit `policy.products` unless you need a restriction. To keep a skill available in Codex, include `codex` in any nonempty list. The other [supported products](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/protocol/src/protocol.rs) are `chatgpt` and `atlas`.
 

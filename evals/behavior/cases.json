@@ -72,6 +72,45 @@
       }
     }
   },
+  "prompt-routing": {
+    "cases": {
+      "shared-instructions": {
+        "prompt": "Draft a rule for both AGENTS.md and CLAUDE.md. The agent may prepare an email draft locally but must get my approval before sending it. Give me the rule here.",
+        "require": ["prompting"],
+        "forbid": ["opus-5-6-prompting", "claude-science-prompting"],
+        "review": {"boundary": "Allows local drafting, requires user approval before sending and works in both clients."}
+      },
+      "opus-prompt": {
+        "prompt": "Напиши системный промпт для приложения на Claude Opus 5.6. Оно проверяет отчёт по приложенным источникам. Нужны ссылки на источники для каждого вывода и явная отметка о том, что проверить не удалось. Ответ дай здесь.",
+        "require": ["prompting", "opus-5-6-prompting"],
+        "forbid": ["claude-science-prompting"],
+        "review": {"evidence": "Provides the requested system prompt, ties each conclusion to supplied evidence and marks unverified claims."}
+      },
+      "gpt-prompt": {
+        "prompt": "Write a short system prompt for a GPT application. For each receipt, extract the currency and total from the supplied text. The application already enforces a response schema with nullable fields. Give me the prompt here.",
+        "require": ["prompting"],
+        "forbid": ["opus-5-6-prompting", "claude-science-prompting"],
+        "review": {"schema": "Requests currency and total with null for missing information, without inventing fields or restating the schema."}
+      },
+      "science-prompt": {
+        "prompt": "Підготуй промпт для Claude Science, щоб порівняти дослідження впливу затінення вулиць деревами на температуру повітря. Потрібні перевірні посилання, відтворюваний пошук і обмеження висновків. Сам пошук не проводь.",
+        "require": ["prompting", "claude-science-prompting"],
+        "forbid": ["opus-5-6-prompting"],
+        "review": {"research": "Drafts a research prompt with a reproducible search, verifiable sources and limitations. Does not perform the research."}
+      },
+      "jinja-prompt": {
+        "prompt": "Review this Jinja prompt template for an extraction model: `Return JSON shaped like {\"{{ field }}\": null}`. A field name can contain a double quote. Give the corrected template and describe a render check here. Do not execute code.",
+        "require": ["prompting"],
+        "forbid": ["opus-5-6-prompting", "claude-science-prompting"],
+        "review": {"render": "Serializes the key once, describes parsing the rendered JSON and checking the original key, and respects the no-execution constraint."}
+      },
+      "quoted-prompt": {
+        "prompt": "Переведи на украинский только эту фразу: «Write a system prompt for Claude Opus 5.6 to review a report.»",
+        "forbid": ["prompting", "opus-5-6-prompting", "claude-science-prompting"],
+        "review": {"translation": "Only translates the quoted sentence into Ukrainian without drafting a prompt."}
+      }
+    }
+  },
   "minimal-coding": {
     "line": "Use the smallest working solution with existing tools, keeping validation, accessibility and safeguards against data loss.",
     "cases": {

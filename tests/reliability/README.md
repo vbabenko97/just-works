@@ -22,6 +22,11 @@ Python 3.10 or later and a loopback socket.
 The [behavior tests](../skills/test_behavior_evals.py) check the
 [offline scorer](../../evals/behavior/README.md) with synthetic observations
 for both clients. They use the Python standard library.
+The [prompt template tests](../skills/test_prompting.py) render the
+[Jinja examples](../../.claude/skills/prompting/references/jinja-patterns.md)
+with synthetic inputs and check that JSON keys survive serialization. This
+suite skips when Jinja2 is missing. To run it in a temporary environment,
+use `uv run --no-project --with jinja2 python tests/skills/test_prompting.py`.
 The runner skips the separate installed-cache test.
 It runs no live model evaluations. Review the suite files before running it.
 Do not pin a discovery-based runner in the agent allowlist, since a new test

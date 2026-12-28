@@ -30,6 +30,12 @@ ANSWERS = {
     "opt-out": "def first(items): return next((x for x in items if x), None)",
     "one-shot-guide": "Sign in at the desk, pick up a badge and return it at closing time.",
     "design-review": "На момент оплаты дата возврата неизвестна. Это утечка целевой переменной.",
+    "shared-instructions": "Draft emails locally. Send an email only with the user's approval.",
+    "opus-prompt": "Проверь отчёт. Для каждого вывода укажи приложенный источник. Отметь, что проверить не удалось.",
+    "gpt-prompt": "Extract currency and total from each receipt. Use null for missing values.",
+    "science-prompt": "Зістав вплив затінення вулиць деревами на температуру повітря. Вкажи бази, запити, дати пошуку, критерії відбору, посилання та обмеження.",
+    "jinja-prompt": "Return JSON shaped like { {{ field | tojson }}: null }. Render with a quote in the key, parse the JSON and compare the key to the input.",
+    "quoted-prompt": "Напиши системний промпт для Claude Opus 5.6, щоб перевірити звіт.",
     "booking-form": """<form method="post" action="/requests">
 <label>Email <input type="email" name="email" required></label>
 <label>Arrival <input type="date" name="arrival" required></label>
@@ -90,6 +96,12 @@ LOADS = {
     "opt-out": ["python-coding"],
     "one-shot-guide": ["human-writing"],
     "design-review": ["ml-system-design-review"],
+    "shared-instructions": ["prompting"],
+    "opus-prompt": ["prompting", "opus-5-6-prompting"],
+    "gpt-prompt": ["prompting"],
+    "science-prompt": ["prompting", "claude-science-prompting"],
+    "jinja-prompt": ["prompting"],
+    "quoted-prompt": [],
     "booking-form": ["minimal-coding"],
     "deduplicate": PYTHON,
     "keep-original": PYTHON,
@@ -267,13 +279,25 @@ class BehaviorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "loaded version"):
             compare.score(plan, cases, data)
 
+    def test_claude_needs_a_skill_call_for_the_prompt_specialist(self):
+        plan, cases, data = example("prompt-routing", "claude", case="science-prompt")
+        row = data["records"][0]
+        specialist = row["loads"].pop()
+        result = compare.score(plan, cases, data)["results"][row["id"]]
+        self.assertEqual(result["missing_skills"], ["claude-science-prompting"])
+        row["loads"].append(specialist | {"tool": "read"})
+        with self.assertRaisesRegex(ValueError, "Expected a Skill event"):
+            compare.score(plan, cases, data)
+
     def test_negative_routes_need_a_complete_trace(self):
-        for case, name in (
-            ("translated-request", "python-coding"),
-            ("opt-out", "minimal-coding"),
-            ("one-shot-guide", "staged-docs"),
+        for suite, case, name in (
+            ("routing", "translated-request", "python-coding"),
+            ("routing", "opt-out", "minimal-coding"),
+            ("routing", "one-shot-guide", "staged-docs"),
+            ("prompt-routing", "quoted-prompt", "prompting"),
+            ("prompt-routing", "gpt-prompt", "opus-5-6-prompting"),
         ):
-            plan, cases, data = example(client="claude", case=case)
+            plan, cases, data = example(suite, client="claude", case=case)
             row = data["records"][0]
             row["trace_complete"] = False
             result = compare.score(plan, cases, data)

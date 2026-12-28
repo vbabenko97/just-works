@@ -140,6 +140,7 @@ Before answering or editing, load the matching skills from the active catalog, e
 - Use `rest-api` for HTTP contracts, `sql-assistant` for SQL (including embedded queries) and query plans, `c4-architecture` for C4 system views and `plantuml-diagramming` for diagram syntax.
 - Use `ai-analyst-pipeline` to explain business metrics from tabular data. For predictive experiments follow Machine learning below.
 - For ML, RAG and agent systems use `ml-system-design` to design, `ml-system-design-review` to assess existing work, or `ai-stage-gate` to decide whether to invest further.
+- Use `prompting` to write, edit or review LLM prompts, Jinja prompt templates and model instructions in `AGENTS.md`, `CLAUDE.md`, `SKILL.md` or agent definitions. Choose specialists by the intended target. Add `opus-5-6-prompting` for Claude Opus 5.6 and `claude-science-prompting` for Claude Science research prompts. Skip routine delegation and translation of quoted requests.
 - Use `ticket-writing` for tracker issues, `human-writing` for reader-facing documents, `lossless-doc-compress` to shorten them without losing facts, and `job-triage` to assess vacancy fit.
 
 ## Completeness and Source Preservation

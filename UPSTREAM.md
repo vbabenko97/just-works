@@ -420,6 +420,7 @@ listed changes within each commit.
 | 2026-12-28 | `c779ad4` | [Instruction and skill comparisons](evals/behavior/README.md) | **adapted** | Prepare tasks and score saved observations offline. Check actual file contents and separate automatic skill selection from comparisons that supply the skill text. Keep client setups separate and pair matching cases and repetitions. |
 | 2026-12-28 | `c779ad4` | Upstream client runners, model judges and published results | **deferred** | Live comparisons need an approved budget and evidence from this fork's own profiles. The [calibration tests](tests/skills/test_behavior_evals.py) use synthetic data. |
 | 2026-12-28 | `c779ad4` | Execute model-generated SQL in the evaluator | **rejected** | Responses are untrusted input. The offline scorer treats them as data. |
+| 2026-12-28 | `bbbb1e4`, `3ddef0a` | [Shared prompting guidance](.claude/skills/prompting/SKILL.md) and [Jinja examples](.claude/skills/prompting/references/jinja-patterns.md) | **adapted** | Keep both `prompt-writer` agents and choose Opus 5.6 and Claude Science guidance by the prompt's target. Read applicable instructions and consult vendor guides for model-dependent advice. Preserve required safeguards before a failure occurs. Render Jinja examples and check JSON keys after serialization. |
 
 ## Vendored third-party skills
 

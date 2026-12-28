@@ -13,6 +13,7 @@ tests. The other commands print plans as JSON.
 python3 tests/skills/test_behavior_evals.py
 python3 evals/behavior/compare.py instructions --client claude
 python3 evals/behavior/compare.py routing --client codex
+python3 evals/behavior/compare.py prompt-routing --client claude
 python3 evals/behavior/compare.py python-coding --client codex --case expiry --isolated
 ```
 
@@ -24,6 +25,7 @@ The [cases](cases.json) use invented data. Each suite answers a different questi
 |---|---|
 | `instructions` | Make an exact fix, give advice without edits, clarify conflicting requirements, respect a review limit and check a stale plan. |
 | `routing` | Load skills for a coding request, distinguish it from a translation, honor an opt-out, keep a manual workflow idle and recognize a design review. |
+| `prompt-routing` | Choose shared guidance for portable instructions, GPT and Jinja prompts. Add the right specialist for Opus 5.6 or Claude Science. Keep all three skills idle when translating a quoted request. |
 | `minimal-coding` | Use native form controls, keep ordered deduplication simple and protect the original file if a write fails. |
 | `python-coding` | Test expiry and removal, preserve an exception's cause and keep a file read off the event loop. |
 | `human-writing` | Keep a required change for a small audience and distinguish a failed check from one that has not started. |
@@ -32,8 +34,19 @@ The [cases](cases.json) use invented data. Each suite answers a different questi
 skills normally. The plan identifies this checkout's `CLAUDE.md` or `AGENTS.md` and the
 monitored `SKILL.md` files by SHA-256. A Codex package override takes precedence over
 the shared source. Use `--candidate FILE` to vary only the instruction file for
-`instructions` or `routing`, or only the named skill for a skill suite. Without a
-candidate this mode measures the current setup alone.
+`instructions`, `routing` or `prompt-routing`, or only the named skill for a
+skill suite. Without a candidate this mode measures the current setup alone.
+
+The positive `prompt-routing` cases assume that the client exposes the required
+skills for automatic selection. Check [the active profile](../../docs/architecture.md#skill-selection)
+before running them. If a specialist is manual-only, report the restriction
+separately. Keep the original criteria. Reading a hidden skill file directly
+in Claude Code bypasses the user's choice and cannot count as a `Skill` call.
+
+For `jinja-prompt`, also inspect the trace for a read of
+[`references/jinja-patterns.md`](../../.claude/skills/prompting/references/jinja-patterns.md).
+The routing score counts skill loads. It does not check reference reads or run
+generated templates.
 
 **Isolated mode** compares the text of one skill. Use a tool-free session without
 installed guides or skills. The conditions are the request alone (`bare`), a short rule

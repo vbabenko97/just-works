@@ -89,6 +89,7 @@ class RoutingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         paths = set((ROOT / ".claude/agents").glob("*-code-writer.md"))
+        paths.add(ROOT / ".claude/agents/prompt-writer.md")
         for skill in SHARED.glob("*/SKILL.md"):
             name = skill.parent.name
             if name.startswith(".") or name.endswith("-workspace"):
@@ -128,6 +129,24 @@ class RoutingTests(unittest.TestCase):
 
     def test_clients_share_routes(self) -> None:
         self.assertEqual(section("AGENTS.md", "Skills"), section("CLAUDE.md", "Skills"))
+
+    def test_prompt_writers_can_choose_specialists_at_runtime(self) -> None:
+        claude = ROOT / ".claude/agents/prompt-writer.md"
+        header = self.metadata[claude]
+        self.assertIn(
+            "Skill",
+            tool_names(header["tools"]) - tool_names(header.get("disallowedTools", [])),
+        )
+        self.assertFalse(header.get("skills"))
+        _, body = frontmatter(claude.read_text(encoding="utf-8"))
+        codex = (ROOT / ".codex/agents/prompt-writer.toml").read_text(encoding="utf-8")
+        instructions = codex.split('developer_instructions = """', 1)[1].split(
+            '"""', 1
+        )[0]
+        for text in (body, instructions):
+            for name in ("prompting", "opus-5-6-prompting", "claude-science-prompting"):
+                self.assertIn(f"`{name}`", text)
+            self.assertIn("references/jinja-patterns.md", text)
 
     def test_minimal_coding_default_and_opt_out(self) -> None:
         path = SHARED / "minimal-coding/SKILL.md"
@@ -217,6 +236,9 @@ class RoutingTests(unittest.TestCase):
             "ml-provenance-and-handoff",
             "scikit-learn",
             "ticket-writing",
+            "prompting",
+            "opus-5-6-prompting",
+            "claude-science-prompting",
             "human-writing",
             "lossless-doc-compress",
             "job-triage",
