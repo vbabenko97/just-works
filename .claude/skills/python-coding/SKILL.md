@@ -5,89 +5,42 @@ description: Apply when writing or editing Python (.py) files. Behavioral correc
 
 # Python Coding
 
-Project conventions override these defaults. Read 2-3 nearby modules and `pyproject.toml` (Python target, linter, tooling) before writing.
+Follow project conventions. Read the affected code and check `pyproject.toml` or equivalent for the Python target and tooling.
 
-## Never rules
+## Safe defaults
 
-- **Never `except: pass`**, and never a broad `except Exception` without re-raise or logging. Catch specific types; a broad catch makes a typo-induced `KeyError` look like a network failure.
-- **Never use naive datetimes.** `datetime.now()` and `datetime.utcnow()` (deprecated since 3.12) return naive values. Use `datetime.now(tz=timezone.utc)`, and `zoneinfo.ZoneInfo` rather than `pytz` for other zones.
-- **Never `random` for tokens, keys, or session IDs.** Use `secrets`.
-- **Never `shell=True` when any argument can contain external input.** Pass an argument list.
-- **Never trust external input in parsers or queries.** Parameterize SQL instead of formatting strings, use `yaml.safe_load`, never `pickle.load` untrusted data, and never `eval`/`exec` external input (`ast.literal_eval` for literals).
-- **Never block the event loop in `async def`.** No `time.sleep()`, `requests`, or synchronous file I/O. Use `asyncio.sleep()`, `httpx`, or `asyncio.to_thread()`.
+- Use aware datetimes for instants (`datetime.now(timezone.utc)`) and `zoneinfo.ZoneInfo` for local time.
+- Generate tokens, keys and session IDs with `secrets`.
+- Pass subprocess arguments as a list with `shell=False`. Parameterize SQL.
+- Use `yaml.safe_load`. Never unpickle untrusted data or run external input through `eval` or `exec`. Reserve `ast.literal_eval` for bounded, trusted literals.
 
 ## Error handling
 
-Re-raise at I/O boundaries with `raise ... from e` to keep the original traceback. Use `from None` only when the cause is irrelevant to the caller. Define custom exception types when callers must tell failure modes apart.
+- Catch specific exceptions around the failing call. Never silently swallow failures. A broad `except Exception` must re-raise or log.
+- When translating I/O errors, add context and chain the cause with `raise ... from exc`. Reserve `from None` for irrelevant causes. Use distinct exception types for failures callers handle differently.
+- Log unexpected failures with a traceback (`logger.exception(...)` in the handler or `exc_info=True`). For expected rejections, log only a safe identifier and reason. Keep secrets out of logs.
+- Keep parentheses around multiple exception types before 3.14 or when binding with `as`.
 
-```python
-try:
-    result = await db.fetchrow("SELECT * FROM users WHERE id = $1", user_id)
-except asyncpg.PostgresError as e:
-    raise DatabaseError(f"Failed to query user {user_id}") from e
-```
+## Resources and async
 
-Log unexpected failures with a traceback using `logger.exception("API call failed")` inside the `except` block or `exc_info=True` at lower levels. For expected input errors, identify the rejected item and reason without logging sensitive data or a traceback for each row.
+- Close files, clients and pools you own with a context manager or `finally`, even on failure or cancellation. Leave borrowed resources open.
+- Provide shared pools and clients through context managers. Use one `async with` for fixed async resources and `AsyncExitStack` for a variable set.
+- Never block the event loop. Use `await asyncio.sleep(delay)` for delays and async clients for network calls. Offload blocking I/O with `await asyncio.to_thread(...)`.
+- Use `asyncio.TaskGroup` (3.11+) when a failure should cancel sibling tasks. Handle grouped errors with `except*`. On 3.15+, `tg.cancel()` ends the group early. For partial results, inspect exceptions returned by `gather(return_exceptions=True)`. Propagate cancellation.
+- Reuse one HTTP client with an explicit timeout across requests and retries. Use the project's HTTP package for both clients and exceptions. Don't mix `httpx` and `httpx2` types.
+- Retry only transient failures when the operation is safe to repeat. Limit attempts and back off between retries.
 
-On Python 3.14+, `except TimeoutError, ConnectionError:` is valid. Keep the parentheses when binding the exception with `as` or supporting older Python versions.
+## Types and data
 
-## Resource cleanup
-
-Manage clients, pools and files with a context manager or `finally`. Let the owner of a shared client or pool expose its lifetime through a context manager. Use one `async with` for a fixed set of async resources and `AsyncExitStack` when the set varies at runtime.
-
-## Async patterns
-
-Prefer `asyncio.TaskGroup` (3.11+) for tasks that should succeed together. An ordinary unhandled task exception cancels the remaining tasks. Handle grouped failures with `except*`. On 3.15+, use `tg.cancel()` to end the group early when its goal is met. Use `gather(return_exceptions=True)` when partial results matter and handle exceptions in the results.
-
-Share one client with an explicit timeout across concurrent requests. Match the project's HTTP package throughout a call path. The examples use `httpx`. If the project uses `httpx2`, use its clients and exception types together, since the two packages define distinct classes.
-
-```python
-async with httpx.AsyncClient(base_url=BASE_URL, timeout=30.0) as client:
-    async with asyncio.TaskGroup() as tg:
-        users = tg.create_task(client.get("/users"))
-        orders = tg.create_task(client.get("/orders"))
-```
-
-## Type hints
-
-- Use `object`, not `Any`, for "accepts anything". `Any` disables checking; reserve it for what the type system cannot express.
-- Accept abstract types in parameters (`Sequence`, `Mapping`, `Iterable`) and return concrete ones (`list`, `dict`).
-- Use `class Repository[T]` syntax when the project targets 3.12+, `TypeVar` otherwise.
-- Python 3.14+ defers annotation evaluation by default. Forward references in annotations can usually be unquoted. Check when a framework resolves them before removing `from __future__ import annotations`, which stores annotations as strings.
-
-## Data modeling
-
-| Use case | Choice |
-|----------|--------|
-| API request/response, config from env or files | Pydantic (validation at the boundary) |
-| Internal data transfer, value objects | dataclass; `frozen=True` for value objects, `slots=True` for many instances |
-| Fixed value sets | `StrEnum` (`IntEnum` only for integer codes required by other systems) |
-
-## Retries
-
-Retry only transient failures (network errors, 429, 5xx) with tenacity; let other 4xx errors propagate. Pass the shared client into the retried function so each attempt reuses the connection pool.
-
-```python
-def _is_transient(e: BaseException) -> bool:
-    if isinstance(e, httpx.HTTPStatusError):
-        return e.response.status_code >= 500 or e.response.status_code == 429
-    return isinstance(e, httpx.RequestError)
-
-@retry(
-    retry=retry_if_exception(_is_transient),
-    stop=stop_after_attempt(3),
-    wait=wait_exponential(multiplier=1, min=2, max=10),
-    reraise=True,
-)
-async def fetch(client: httpx.AsyncClient, url: str) -> dict[str, Any]:
-    response = await client.get(url)
-    response.raise_for_status()
-    return response.json()
-```
+- Use `object` for unrestricted inputs. Reserve `Any` for types you cannot express. Accept abstract collections (`Sequence`, `Mapping`) and return concrete ones. Use `class Store[T]` on 3.12+ and `TypeVar` on older versions.
+- Validate configuration, API requests and responses at the boundary. Prefer Pydantic unless it adds a dependency for a few settings.
+- Use dataclasses internally (`frozen=True` for value objects, `slots=True` for many instances). Use `StrEnum` (3.11+) for fixed string sets, including environment names.
+- Python 3.14+ defers annotations by default. Check how frameworks resolve them before removing quotes or `from __future__ import annotations`.
 
 ## Imports and testing
 
-- Use `pathlib.Path` over `os.path`. Keep imports free of side effects (no connections, file reads, or computation at module level).
-- On Python 3.15+, consider a module-level `lazy import` for an expensive dependency used only on some paths. Keep imports eager if startup needs registration side effects or must surface an import failure immediately.
-- Match the project's test runner and async plugin (`pytest-asyncio` with `asyncio_mode = "auto"` needs no `@pytest.mark.asyncio`; check for an `anyio` setup).
-- A test may check for `None`, a side effect, or both. If it misses the regression it should catch, strengthen its setup or assertions within the task's scope. Report gaps in unrelated tests without rewriting or deleting them.
+- Prefer `pathlib.Path`. Keep I/O out of module initialization. On 3.15+, consider module-level `lazy import` for expensive, rarely used dependencies. Keep startup checks and registration eager.
+- Match the project's runner and async plugin (AnyIO or `pytest-asyncio`). With `asyncio_mode = "auto"`, omit `@pytest.mark.asyncio`.
+- Assert return values, side effects or both. If a no-op could pass a valid `None` check, verify the state change or add a contrasting case.
+- Strengthen tests that miss the regression within the task's scope. Report unrelated gaps without rewriting or deleting those tests.
+- Run affected tests or a focused check for standalone code. Report skipped checks when the requested output format allows.
