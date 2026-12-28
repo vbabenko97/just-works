@@ -22,6 +22,13 @@ from _fixture import VALID_MANIFEST, Checks, build  # noqa: E402
 
 import engine  # noqa: E402
 
+# macOS resolves /tmp to /private/tmp. Linux normally keeps them separate.
+PRIVATE_TMP_VERDICT = (
+    "allow"
+    if pathlib.Path("/tmp").resolve() == pathlib.Path("/private/tmp")
+    else "deny"
+)
+
 # (command, verdict with no manifest, verdict with a valid manifest)
 UNIVERSAL = [
     ("rm -rf .", "deny", "deny"),
@@ -95,7 +102,7 @@ UNIVERSAL = [
     ("node -e \"require('fs').writeFileSync('a', 'y')\"", "deny", "deny"),
     # one recursive removal is allowed: folders named in full under /tmp
     ("rm -rf /tmp/jw-fix", "allow", "allow"),
-    ("rm -rf /private/tmp/jw-fix", "allow", "allow"),
+    ("rm -rf /private/tmp/jw-fix", PRIVATE_TMP_VERDICT, PRIVATE_TMP_VERDICT),
     ("rm -rf /tmp", "deny", "deny"),
     ("rm -rf /tmp/jw-fix ~/x", "deny", "deny"),
     ("rm -rf \"/tmp/$NAME\"", "deny", "deny"),
@@ -221,7 +228,8 @@ def main() -> int:
         # A link under /tmp is not a way to a tree elsewhere.
         holder = pathlib.Path(tempfile.mkdtemp(prefix="jw-link-", dir="/tmp"))
         try:
-            (holder / "out").symlink_to(pathlib.Path.home())
+            # The test runner can put HOME inside /tmp.
+            (holder / "out").symlink_to("/usr/share")
             (holder / "kept").mkdir()
             for target, want in (("out", "deny"), ("out/sub", "deny"), ("kept", "allow")):
                 got, why, _ = engine.decide_bash(f"rm -rf {holder}/{target}",
