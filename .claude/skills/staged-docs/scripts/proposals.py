@@ -8,7 +8,8 @@ Run the script by its path inside the skill folder:
         Validate proposals.json, then run the NOTES.md checks over every new text.
     python3 scripts/proposals.py lint --notes PATH FILE_OR_DIR...
         Run the NOTES.md checks over Markdown files.
-    python3 scripts/proposals.py serve [ROUND_DIR] [--doc PATH ...] [--host H] [--port N]
+    python3 scripts/proposals.py serve [ROUND_DIR] [--doc PATH ...] [--port N]
+                                       [--host H] [--allow-host HOST[:PORT]]
         Serve the review page and save each choice to decisions.json; with only
         --doc, preview Markdown files read-only.
     python3 scripts/proposals.py page ROUND_DIR [--out PATH]
@@ -37,11 +38,15 @@ import sys
 import tempfile
 import threading
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
+
+if sys.version_info < (3, 10):  # noqa: UP036 - users run this standalone with system Python
+    print("error: proposals.py requires Python 3.10 or later", file=sys.stderr)
+    sys.exit(2)
 
 Proposal = dict[str, Any]
 Block = dict[str, Any]
@@ -745,8 +750,22 @@ def post_decision(round_dir: Path, pid: str, raw: bytes) -> dict[str, Any]:
     return saved
 
 
+def allowed_host(value: str) -> str:
+    """Accept an exact browser host with an optional port, without a URL or wildcard."""
+    match = re.fullmatch(
+        r"(?:[a-zA-Z0-9._-]+|\[[0-9a-fA-F:]+\])(?::([0-9]{1,5}))?", value
+    )
+    if not match or (match[1] and not 1 <= int(match[1]) <= 65535):
+        raise argparse.ArgumentTypeError("expected HOST or HOST:PORT")
+    return value.lower()
+
+
 def make_server(
-    round_dir: Path | None, docs: list[Path], host: str, port: int
+    round_dir: Path | None,
+    docs: list[Path],
+    host: str,
+    port: int,
+    allowed: Sequence[str] = (),
 ) -> ThreadingHTTPServer:
     """A server for the review page of round_dir, or for a preview of docs, on the
     first free port from port to port + 10."""
@@ -766,13 +785,12 @@ def make_server(
         def send_fail(self, e: Fail) -> None:
             self.send(e.code if e.code >= 400 else 500, json.dumps({"error": str(e)}))
 
-        def check_host(self) -> None:
-            # A page on another site that rebinds its name to 127.0.0.1 sends its own
-            # name as Host, so only the local names are served.
-            port = cast(ThreadingHTTPServer, self.server).server_port
-            host = self.headers.get("Host")
-            if host not in (f"127.0.0.1:{port}", f"localhost:{port}"):
-                raise Fail(f"host {host} is refused", 403)
+        def check_host(self) -> str:
+            # A browser that reaches us through DNS rebinding still sends the site's name.
+            hosts = self.headers.get_all("Host", [])
+            if len(hosts) != 1 or hosts[0].lower() not in names:
+                raise Fail("host is refused", 403)
+            return hosts[0].lower()
 
         def do_GET(self) -> None:
             path = self.path.partition("?")[0]
@@ -795,14 +813,18 @@ def make_server(
 
         def do_POST(self) -> None:
             found = re.fullmatch(r"/decisions/([^/?]+)", self.path)
-            origin = self.headers.get("Origin")
+            origins = self.headers.get_all("Origin", [])
             size = self.headers.get("Content-Length", "")
             try:
-                self.check_host()
+                requested = self.check_host()
                 if round_dir is None or found is None:
                     raise Fail("not found", 404)
-                # Same origin only: refuse a choice sent from another site's page.
-                if origin and origin.partition("://")[2] != self.headers.get("Host"):
+                # Even two allowed names may not submit decisions for one another.
+                if origins and (
+                    len(origins) != 1
+                    or origins[0].lower()
+                    not in (f"http://{requested}", f"https://{requested}")
+                ):
                     raise Fail("requests from other sites are refused", 403)
                 if not size.isdecimal() or int(size) > BODY_LIMIT:
                     self.close_connection = True
@@ -815,11 +837,21 @@ def make_server(
     error = ""
     for candidate in range(port, port + 11):
         try:
-            return ThreadingHTTPServer((host, candidate), Handler)
+            server = ThreadingHTTPServer((host, candidate), Handler)
         except OSError as e:
             error = e.strerror or str(e)
         except OverflowError as e:  # a port above 65535
             error = str(e)
+        else:
+            # Port zero and occupied ports can both change the final address.
+            names = {
+                f"127.0.0.1:{server.server_port}",
+                f"localhost:{server.server_port}",
+                *allowed,
+            }
+            if host not in ("", "0.0.0.0"):
+                names.add(f"{host.lower()}:{server.server_port}")
+            return server
     raise Fail(f"cannot serve on {host}, ports {port} to {port + 10}: {error}")
 
 
@@ -877,7 +909,7 @@ def cmd_serve(args: argparse.Namespace) -> int:
     docs = [Path(doc) for doc in args.doc or []]
     # Build the page once, so a broken round or template stops the command here.
     render_page(page_data(round_dir, None) if round_dir else preview_data(docs))
-    server = make_server(round_dir, docs, args.host, args.port)
+    server = make_server(round_dir, docs, args.host, args.port, args.allow_host)
     print(f"Serving http://{args.host}:{server.server_port}/", flush=True)
     try:
         server.serve_forever()
@@ -1068,7 +1100,19 @@ def main(argv: list[str] | None = None) -> int:
         metavar="PATH",
         help="Markdown file or folder to preview, instead of ROUND_DIR",
     )
-    serve.add_argument("--host", default="127.0.0.1", help="default: 127.0.0.1")
+    serve.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="listen on this address (default: 127.0.0.1)",
+    )
+    serve.add_argument(
+        "--allow-host",
+        type=allowed_host,
+        action="append",
+        default=[],
+        metavar="HOST[:PORT]",
+        help="also accept this exact browser host and port, e.g. localhost:9000 (repeatable)",
+    )
     serve.add_argument(
         "--port", type=int, default=8770, help="default: 8770; the next 10 if taken"
     )

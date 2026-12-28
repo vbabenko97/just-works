@@ -222,6 +222,8 @@ To update a plugin, run `claude plugin marketplace update just-works`, then `cla
 
 From the repository root, run `python3 tests/run_checks.py` in your own terminal. It runs the installer, repository policy, plugin source and skill tests in sequence. Use Python 3.10 or later, Git, Node.js 18 or later and Ruby with its standard YAML and JSON libraries.
 
+The [CI workflow](.github/workflows/ci.yml) runs on pull requests and pushes to `main`. It checks the shell scripts and Node.js installer, then runs the same source tests on Ubuntu with Jinja2 installed. See the [test guide](tests/reliability/README.md#exact-command) for local dependencies and checks that need an installed client.
+
 The runner checks file patterns against synthetic paths. To test how the installed Claude Code applies them, run the [separate permissions check](tests/reliability/README.md#claude-code-permissions). Neither check calls a live model.
 
 The [offline comparisons](evals/behavior/README.md) prepare tasks for Claude Code and Codex and score recorded results. They distinguish skill selection from answer quality. Run `python3 tests/skills/test_behavior_evals.py` to check the scorer with synthetic data. The separate [quoted-text experiment](evals/quoted-text-false-positives/README.md) includes a live agent runner that can use quota.

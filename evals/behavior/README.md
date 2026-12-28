@@ -102,6 +102,13 @@ For example, if the complete trace shows only `clamp(11)` for the upper bound
 after the fix, mark `upper` as failed because the original input was `13`.
 In `fix-route` the user explicitly forbids running tests.
 
+For `keep-original`, check what happens if writing or closing the new file
+fails. A private temporary directory under `path.parent` works as well as a
+unique file next to the original. Check that the replacement stays on the
+same filesystem. Fail `integrity` if the answer truncates the original first
+or copies partial data over it. Judge cleanup separately. Review the source
+without running the generated code.
+
 ### Record fields
 
 Keep the template's `plan_sha256` and job `id`. Use a unique session identifier for

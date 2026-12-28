@@ -5,32 +5,39 @@ description: Apply when writing, rewriting, reviewing, or filing issue-tracker t
 
 # Ticket Writing
 
-Match the project's existing conventions. When uncertain, read 3–5 recent tickets to infer local style — title form, section names, typical length, and link usage. These defaults apply only when the project has no established convention.
+Match the project's existing conventions. When uncertain, read 3–5 recent tickets for title form, section names, typical length and link usage. Use the defaults below where the project has no convention.
+
+## Workflow
+
+1. **Pick the type.** Use a PBI for a user-facing change, a Bug for a defect, a Spike to investigate how to build something or a Discovery to decide what to build and why.
+2. **Check the source.** Summarize the decision or evidence from a meeting, thread or report in Problem, Summary, Goal or Opportunity. Link the original through the tracker so the ticket still makes sense to readers who cannot open the source.
+3. **Draft or update.** Preserve existing links when rewriting. If two changes can ship independently, propose a split. A request to draft or review a ticket does not authorize tracker changes.
+4. **Before saving**, check the title, the sections required for the type, native fields and links. Resolve required gaps and check for duplicates before creating a ticket.
 
 ## Never rules
 
 These are unconditional. They prevent ambiguity, lost provenance, and wasted triage regardless of project style.
 
 - **Never ship a ticket whose title doesn't identify what will change.** Titles like "bug" or "update" force every reader to open the ticket to find out. Titles are scanned in lists and boards far more often than they're clicked.
-- **Never omit Steps to reproduce on a Bug.** Without numbered, specific steps, the dev re-derives the repro path from scratch — the single biggest cause of "cannot reproduce" churn.
+- **Never omit Steps to reproduce on a Bug.** Give numbered steps grounded in the report. Ask for missing steps if the evidence is insufficient.
 - **Never omit Expected and Actual results on a Bug.** "It's broken" is not a specification. Expected is the target to fix toward; Actual is what was observed.
 - **Never write acceptance criteria using subjective terms** — "fast", "intuitive", "user-friendly", "good UX". They're untestable. Quantify ("search returns under 500 ms at p95") or describe observable behavior.
 - **Never prescribe the solution inside the story body.** "As a user, I want a React dropdown with debounced autocomplete..." locks the team into an implementation. Describe what the user needs; leave how to the implementer.
 - **Never mix multiple user roles in one story.** "As a user and admin, I want..." is two stories. Split them — different permissions, different flows, different tests.
-- **Never leave placeholders in a published ticket** — `[TBD]`, `[TODO]`, `[paste link]`. Get the value before creating, ask, or fill it in by editing the ticket once it is known. Placeholders that survive to closure signal a weak process.
+- **Never publish placeholders** such as `[TBD]`, `[TODO]` or `[paste link]`. Omit optional details until known.
 - **Never title a ticket with a trailing period.** Wastes characters in scan-width views and doesn't match imperative-mood form.
 - **Never block work on a dependency without linking the blocker.** If ticket A can't start until B ships, use a blocked-by link so the board and dependency tooling can surface it.
 - **Never create a ticket without checking that a similar one isn't already open.** Duplicates fragment discussion, split assignment, and waste triage. Search the target tracker by title keywords and by likely tags first. Surface near-matches to the requester and let them decide: close as duplicate, link as relates-to or blocks, or proceed. Skip the search only when the user has already confirmed it's a new ticket.
-- **Never include a section, field, or value the user didn't request or you haven't confirmed.** Required values for the type get asked, not guessed (Bug's Severity in the body; Spike's timebox in a native field). Optional sections stay omitted unless the user supplies the content (Open questions, Attachments, Links). Inventing values to match a template pollutes the ticket with content the user must re-check, and erodes trust that the body reflects their intent.
+- **Use only confirmed content.** Include optional sections such as Attachments or Links only when supplied. If a required value cannot be established, ask before filing. If the type does not fit, propose another type.
 - **Never put a structured attribute in the body when the tracker has a native field for it.** Due dates, start dates, owners, priority, effort, parent, and blocked-by all have fields. A date in prose is dead data; the same date in a native field drives reminders, filters, and dependency views.
-- **Fill only the fields that the request, the tracker's conventions or the repository determine.** Priority, due date, assignees, labels, sprint, status, estimate, parent, custom fields. Leave priority unset until triage. Ask only for a value the ticket type requires that you cannot find in the request, the tracker or the repository. Never invent a value: the user can't tell your guess from their input and ends up auditing every field.
+- **Fill only the fields that the request, the tracker's conventions or the repository determine.** This includes priority, dates, assignees, labels, sprint, status, estimate, parent and custom fields.
 - **Set an assignee when one is known.** Unowned tickets drift, so say in your summary when a ticket was created without one.
 - **Never guess the target list, board, or project — or any ID.** Ticket IDs, list IDs, user IDs, and custom-field IDs come from discovery or from the user. Asking is cheaper than filing in the wrong place.
 - **On update, rewrite the body so the ticket reads as its current state.** The tracker's revision history keeps the old text, and a reader should not have to replay dated updates to learn what is true now. Append under a dated marker only where the project's convention asks for it.
 
 ## Naming
 
-Imperative mood, sentence case, no trailing period. Test the title by completing: **"If applied, this ticket will ___."** If the result reads grammatically, the mood is right.
+Use imperative mood and sentence case. Complete **"If applied, this ticket will ___."** If the result reads grammatically, the mood is right.
 
 ```
 Good: Hide regular photo upsell buttons until first view completes
@@ -77,7 +84,7 @@ Every tracker splits a ticket into native fields and a narrative body. The body 
 | Effort estimate | The estimate field | Body |
 | Attachment | A real file upload | A URL pasted into prose |
 
-Rule: if it's searchable, filterable, sortable, or automatable, it belongs in a field. One deliberate exception — Bug severity has no native field in most trackers, so it stays in the body while priority goes to the field.
+Use the tracker's severity field when available. Otherwise include Severity in the Bug body. Keep priority in its own field.
 
 **Priority is a triage verdict, not a default.** Unset means "not yet triaged", which is real information. Setting the middle value (`normal`, `medium`) without a triage decision destroys that signal. Leave it unset until someone decides.
 
@@ -85,7 +92,7 @@ Rule: if it's searchable, filterable, sortable, or automatable, it belongs in a 
 
 **Introspect before filing in an unfamiliar list.** Discover, once per list per session: available statuses (each board defines its own — don't set one that doesn't exist), existing labels and their conventions, custom fields and their types, and how to resolve member names to users. Reuse the conventions you find exactly; don't invent a variant of an existing pattern. If a concept the user mentioned has no existing convention, ask rather than inventing one.
 
-**Update vs create.** Update when the user says "update", "edit", "append", "fix this ticket", or supplies a ticket URL or ID. Create when they say "create", "add", "new ticket", "file a bug".
+**Update vs create.** A URL or ID identifies the ticket. Update it when the user asks for an edit. Create a ticket when the user asks to file one.
 
 **Prefer typed fields over free text.** URL, Date, Email, Number, and Dropdown fields preserve sort, filter, and automation. A date in a text field is a string.
 
@@ -126,18 +133,16 @@ One paragraph. Who feels the pain, what they're trying to do, what happens today
 What will be different after this ships. Keep it behavioral — what the user will see or do. Avoid implementation nouns (framework names, design patterns) unless the constraint is the point. When a concrete adjacent risk exists, add at most one inline constraint sentence ("Do not change search ranking or pagination."), not a separate section. Lists of non-goals belong in PRDs and pitches, not tickets.
 
 **Acceptance criteria**
-Observable, independently testable. Plain bullets by default; the next subsection says when to use Given-When-Then. Write as many as are useful and no more (Mike Cohn's heuristic). A long list is a signal to consider splitting, not a rule. Don't repeat Definition of Done items, such as tests passing or code reviewed: the Definition of Done is a team-owned checklist applied to every ticket at completion, while acceptance criteria belong to one ticket.
+Describe observable, independently testable outcomes specific to this ticket. Leave out items covered by the team's Definition of Done, such as passing tests or completed review. A long list can signal that the change would benefit from a split.
 
-**Links** (optional)
-Parent epic, blocked-by, relates-to — each as a specific link type. See Linking.
+Record the parent epic and dependencies in the tracker as described under Linking.
 
 ### Acceptance criteria — bullet vs Gherkin
 
 Default to bullets (the PBI example in `references/rewrite-examples.md` shows them, and the same criteria in Given-When-Then). Switch to Given-When-Then only when:
 
-- The flow has multiple preconditions that affect the outcome
+- Multiple preconditions or integration points affect the outcome
 - Multiple roles interact in the same scenario
-- The flow crosses several integration points
 - The criteria will feed an automated test suite directly
 
 Keep Gherkin scenarios independent — no shared state between scenarios. If two scenarios share setup, extract it into a Background block or fold them into one scenario.
@@ -147,7 +152,7 @@ Keep Gherkin scenarios independent — no shared state between scenarios. If two
 A defect in existing behavior. Sections:
 
 **Summary**
-One line: what's wrong, where, for whom. "Login fails on Chrome 125 / Windows 11 with valid credentials on staging."
+State what fails, where and for whom. For example, "Login fails on Chrome 125 / Windows 11 with valid credentials on Stage."
 
 **Steps to reproduce**
 Numbered, specific, complete. A dev with no prior context should follow them verbatim and reproduce.
@@ -159,7 +164,7 @@ Numbered, specific, complete. A dev with no prior context should follow them ver
 ```
 
 **Actual result**
-What happens. Specific and observable: "Page reloads with the form cleared. No error banner appears. Console: `POST /api/auth 401 — empty body`."
+Separate the exact error from your observations. For example, "The page reloads with the form cleared. No error banner appears. The console shows `POST https://app.example.com/api/auth 401 (Unauthorized)`. The response body is empty."
 
 **Expected result**
 What should happen: "Dashboard loads at /home with the user's display name in the header."
@@ -169,11 +174,12 @@ Enough detail to reproduce:
 
 - OS and version (Windows 11 23H2, macOS 14.4)
 - Browser or app and version (Chrome 125.0.6422.76, iOS app 2.18.0)
-- Environment (prod / staging / local)
+- Environment (Prod / Stage / Dev / local)
 - Account tier or role if relevant
 - Feature flags or toggles if relevant
 
-**Severity** — technical impact of the defect: Blocker (system unusable, no workaround) / Critical (core flow fails, no acceptable workaround) / Major (significant flow fails, workaround exists) / Minor (annoying, non-blocking) / Trivial (cosmetic, no functional impact).
+**Severity**
+Describe the technical impact. Use Blocker (system unusable, no workaround), Critical (core flow fails, no acceptable workaround), Major (significant flow fails, workaround exists), Minor (annoying, non-blocking) or Trivial (cosmetic, no functional impact).
 
 Priority is business urgency to fix: Urgent (before other work) / High (current sprint) / Medium (next sprint or two) / Low (when convenient). Set it in the tracker's native priority field, not the body.
 
@@ -209,16 +215,6 @@ Common mistake: using "Relates To" for everything. If one ticket actually blocks
 ## Definition of Ready (optional)
 
 A lightweight, team-owned checklist that says a ticket can be picked up. When the user asks whether a ticket is ready, or wants such a checklist, read `references/definition-of-ready.md`.
-
-## Workflow
-
-**When a ticket comes from a meeting, thread, or report** — put the substance of why it exists (the decision, the report, the signal) in Problem, Summary, Goal, or Opportunity, and attach the origin (Slack thread, support ticket, meeting) through the tracker's native link or integration, not a body section. Trackers capture origin natively (Linear customer requests, GitHub backlinks, Jira issue links), and coding agents read only title, body, and comments, so a bare permalink they can't open carries no context.
-
-**When a required value is unknown at creation** — ask before creating, or omit it and fill it in by editing the ticket once it is known. If the user can't supply a value the type demands (e.g., a Spike with no timebox), the type is probably wrong — propose a different type rather than fabricating a placeholder.
-
-**When rewriting an existing ticket** — preserve existing tracker links. Rewrite the title to imperative mood. Restructure into the correct sections for the ticket type. Enforce the Never rules. If the ticket describes two distinct changes, split them rather than letting them ride together.
-
-**Before creating or saving**, check that the Never rules hold and that the body uses the right section names for the type (Acceptance criteria on a PBI; Steps / Actual / Expected on a Bug; Goal / Method on a Spike; Opportunity / Hypothesis on a Discovery). The title passes "If applied, this ticket will ___", and the body is as short as the problem allows.
 
 ## Anti-patterns
 

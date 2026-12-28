@@ -756,10 +756,9 @@ class ChangesTest(Round):
         self.assertIn("run snapshot first", out)
 
 
-class ServeTest(Round):
-    def setUp(self):
-        super().setUp()
-        self.server = proposals.make_server(self.round, [], "127.0.0.1", 0)
+class ServerRound(Round):
+    def start_server(self, *allowed):
+        self.server = proposals.make_server(self.round, [], "127.0.0.1", 0, allowed)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
@@ -779,6 +778,12 @@ class ServeTest(Round):
         except urllib.error.HTTPError as e:
             with e:
                 return e.code, e.read().decode()
+
+
+class ServeTest(ServerRound):
+    def setUp(self):
+        super().setUp()
+        self.start_server()
 
     def test_get_page(self):
         status, page = self.request("/")
@@ -850,6 +855,74 @@ class ServeTest(Round):
         code, out = run("serve", self.round, "--port", 65536)
         self.assertEqual(code, 1)
         self.assertIn("error: cannot serve on 127.0.0.1, ports 65536 to 65546", out)
+
+
+class ForwardingTest(ServerRound):
+    def test_only_exact_hosts_can_read_and_submit_their_own_decisions(self):
+        self.start_server("localhost:9000", "review.example")
+        for host in ("localhost:9000", "review.example"):
+            status, _ = self.request("/", headers={"Host": host})
+            self.assertEqual(status, 200)
+
+        path = "/decisions/P-001"
+        body = {"status": "accepted"}
+        for host in ("review.example:9000", "other.review.example", "localhost:9001"):
+            with self.subTest(host=host):
+                self.assertEqual(self.request("/", headers={"Host": host})[0], 403)
+                self.assertEqual(self.request(path, body, {"Host": host})[0], 403)
+
+        headers = {"Host": "localhost:9000", "Origin": "https://review.example"}
+        self.assertEqual(self.request(path, body, headers)[0], 403)
+        self.assertFalse((self.round / "decisions.json").exists())
+        headers["Origin"] = "http://localhost:9000"
+        self.assertEqual(self.request(path, body, headers)[0], 200)
+        self.assertEqual(self.decisions()["P-001"]["status"], "accepted")
+
+    def test_repeatable_cli_option_keeps_the_loopback_bind_address(self):
+        with mock.patch.object(proposals, "make_server") as make:
+            code, out = run(
+                "serve",
+                "--doc",
+                self.doc,
+                "--allow-host",
+                "localhost:9000",
+                "--allow-host",
+                "Review.Example",
+            )
+        self.assertEqual(code, 0, out)
+        make.assert_called_once_with(
+            None, [self.doc], "127.0.0.1", 8770, ["localhost:9000", "review.example"]
+        )
+
+    def test_rejects_urls_wildcards_and_bad_ports(self):
+        for value in (
+            "https://review.example",
+            "*",
+            "host:0",
+            "host:65536",
+            "host/path",
+        ):
+            with self.subTest(value=value):
+                with (
+                    mock.patch.object(proposals, "make_server"),
+                    self.assertRaises(SystemExit) as error,
+                ):
+                    run("serve", self.round, "--allow-host", value)
+                self.assertEqual(error.exception.code, 2)
+
+
+class VersionTest(unittest.TestCase):
+    def test_older_python_gets_a_usage_error_before_type_aliases(self):
+        err = io.StringIO()
+        module = importlib.util.module_from_spec(_spec)
+        with (
+            mock.patch.object(proposals.sys, "version_info", (3, 9)),
+            contextlib.redirect_stderr(err),
+            self.assertRaises(SystemExit) as error,
+        ):
+            _spec.loader.exec_module(module)
+        self.assertEqual(error.exception.code, 2)
+        self.assertIn("Python 3.10 or later", err.getvalue())
 
 
 if __name__ == "__main__":

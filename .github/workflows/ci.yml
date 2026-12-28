@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Check shell scripts and the Node.js installer
+        run: |
+          shellcheck --severity=error install.sh bootstrap.sh .claude/statusline-command.sh
+          node --check bin/cli.mjs
+      - name: Run source tests including the Jinja templates
+        run: |
+          python3 -m venv "$RUNNER_TEMP/checks"
+          "$RUNNER_TEMP/checks/bin/python" -m pip install --only-binary=:all: Jinja2==3.1.6 MarkupSafe==3.0.4
+          "$RUNNER_TEMP/checks/bin/python" tests/run_checks.py

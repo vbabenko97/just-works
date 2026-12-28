@@ -1,6 +1,6 @@
 # Rewrite examples — Bug, PBI and Spike
 
-Before and after pairs for the ticket types in SKILL.md, with the same rules applied to each.
+These examples assume that the extra details in each rewrite were confirmed before filing. Enter the fields shown above each body in the tracker.
 
 ## Bug — before
 
@@ -25,7 +25,7 @@ Users on Chrome 125 / Windows 11 see no error when login credentials are rejecte
 3. Click Sign in.
 
 **Actual result**
-Page reloads. Form fields cleared. No error banner. Console: `POST /api/auth 401 — empty body`.
+The page reloads and clears the form without showing an error banner. The console shows `POST https://app.example.com/api/auth 401 (Unauthorized)`. The response body is empty.
 
 **Expected result**
 An error banner appears above the form: "Invalid email or password." Form fields remain populated so the user can correct them.
@@ -46,11 +46,12 @@ Title: Add that export thing we discussed
 ## PBI — after
 
 Title: **Export transaction history to CSV from account settings**
+Parent field: ACCT-410, Self-service reporting epic.
 
 Body:
 
 **Problem**
-Finance-facing users currently export transactions by copying rows out of the web table — about 15 minutes per account per month. Reported by the ops team in Slack (18 Apr) and in two customer support tickets.
+Finance users spend about 15 minutes per account each month copying transactions from the web table. The ops team reported this in Slack on 18 Apr. Two support tickets describe the same problem.
 
 **Proposed change**
 Add a Download CSV button in Settings → Account → Transactions. The file covers the currently selected date range and includes date, amount, merchant, category, and status.
@@ -61,20 +62,18 @@ Add a Download CSV button in Settings → Account → Transactions. The file cov
 - The CSV covers the currently selected date range.
 - An empty range produces a CSV with header row only.
 - Download starts within 2 seconds for ranges up to 10,000 rows.
-
-**Links:**
-Parent: ACCT-410, Self-service reporting epic.
+- For more than 10,000 rows, the user must narrow the range before downloading.
 
 ## PBI acceptance criteria in Given-When-Then
 
-Given-When-Then for the same CSV export, where the flow branches on row count:
+The same export has two outcomes at the row limit.
 
 ```
 - Given a signed-in user on the Transactions page with a date range selected
-  When the user clicks Download CSV and the range contains fewer than 10,000 rows
+  When the user clicks Download CSV and the range contains at most 10,000 rows
   Then a CSV downloads within 2 seconds with columns: date, amount, merchant, category, status.
 - Given a signed-in user with a date range selected
-  When the range contains more than 10,000 rows
+  When the user clicks Download CSV and the range contains more than 10,000 rows
   Then the user is prompted to narrow the range before download proceeds.
 ```
 
@@ -89,6 +88,7 @@ Body:
 ## Spike — after
 
 Title: **Pick a PDF generation library for invoice exports**
+Estimate field: 1 day.
 
 Body:
 
@@ -96,7 +96,7 @@ Body:
 Recommend one PDF library to generate styled invoice PDFs from our existing HTML templates. Decision criteria: render fidelity vs the current Chrome reference, bundle size, license compatibility (commercial distribution), active maintenance.
 
 **Method:**
-1. Shortlist three libraries based on current industry usage: Puppeteer (headless Chrome), wkhtmltopdf, and Playwright print-to-PDF.
+1. Compare Puppeteer (headless Chrome), Playwright print-to-PDF and WeasyPrint.
 2. Render the current invoice template through each and diff against the Chrome reference.
 3. Record output fidelity, render time on a representative sample of 100 invoices, bundle impact, and license terms.
 4. Write a one-page recommendation with the tradeoffs.
@@ -106,4 +106,3 @@ A comparison table, a recommendation with reasoning, and three sample PDFs (one 
 
 **Open questions:**
 1. Are we constrained to run this in-process, or can it run as a side-car service?
-2. Is the commercial license for wkhtmltopdf a blocker given our distribution model?

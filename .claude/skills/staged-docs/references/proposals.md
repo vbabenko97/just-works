@@ -118,12 +118,12 @@ decisions.json sits next to proposals.json and is keyed by proposal ID. The serv
 
 ## Commands
 
-Run each command from the working folder as `python3 <skill>/scripts/proposals.py <command>`; `--help` describes every command. The exit code is 0 on success, 1 when problems are found, and 2 for a usage error.
+Run each command from the working folder with Python 3.10 or later using `python3 <skill>/scripts/proposals.py <command>`. Use `--help` for details. The exit code is 0 on success, 1 when problems are found, and 2 for a usage error or an unsupported Python version.
 
 ```
 check ROUND_DIR [--notes PATH]                validate proposals.json and run the NOTES.md checks over every new text
 lint --notes PATH FILE_OR_DIR...              run the NOTES.md checks over Markdown files
-serve ROUND_DIR [--port 8770]                 serve the review page; choices are saved to decisions.json
+serve ROUND_DIR [--port 8770]                 serve the review page and save choices to decisions.json
 serve --doc PATH...                           serve a read-only preview of the document
 page ROUND_DIR [--out PATH]                   write a standalone review.html that keeps choices in the browser
 apply ROUND_DIR [--defaults] [--dry-run]      apply accepted proposals and list what is left for you
@@ -134,3 +134,26 @@ changes ROUND_DIR --doc PATH... [--out PATH]  write a read-only page of the chan
 `check` reports a check match only when a proposal's new text has more matches than the text it replaces, so a proposal may edit a sentence that keeps an open assumption mark. `serve` keeps running until it is stopped, so start it in the background; once a proposal is applied, the page refuses to change its choice. `apply --dry-run` prints the changes as a diff and writes nothing. Running `apply` again changes nothing that is already applied, even after an interrupted run, because it records each change as soon as it makes it.
 
 `snapshot` and `changes` serve the apply-and-mark path of a stakeholder round (stages/stakeholder.md), and neither needs git. Run `snapshot` before the first edit of the round; it refuses to run when ROUND_DIR/base/ already exists, so a snapshot is never overwritten. Both commands store each file's path relative to the folder they run in, so run them from a folder that holds the document, with ROUND_DIR and the `--doc` paths written from there: the working folder, or its parent when the working folder is a subfolder beside the document. `changes` compares the current files with base/ and writes ROUND_DIR/changes.html: the changed files in full, with new text in yellow, removed text struck through and an ID such as C-12 on each change for the author to quote. It keeps the IDs in ROUND_DIR/changes-ids.json, so a change keeps its ID when `changes` runs again.
+
+### Serving a remote review
+
+Both `serve` modes listen on `127.0.0.1` by default. Keep that setting for a
+remote session. The server has no login. Anyone who can reach it can read
+the document and, in review mode, submit decisions.
+
+Use the port the server prints. It can move to one of the next ten ports
+if the requested one is busy. For example, if it prints port `8770`, run
+`ssh -N -L 127.0.0.1:8770:127.0.0.1:8770 <machine>` on the browser's
+machine and open `http://127.0.0.1:8770/` there.
+
+If the local port is `9000`, start the server with `--allow-host 127.0.0.1:9000`,
+use `-L 127.0.0.1:9000:127.0.0.1:8770` and open `http://127.0.0.1:9000/`.
+Repeat `--allow-host HOST[:PORT]` for each trusted browser address. Use the
+exact host and port without a scheme, path or wildcard. A portless name
+matches only a portless Host header.
+
+`--host` changes the listening address. The server accepts the two local
+names (`127.0.0.1` and `localhost`) and the specific bind address on the actual
+port. Binding to `0.0.0.0` exposes all interfaces and grants no extra names.
+An unlisted Host or a POST with a different browser origin's host or port
+returns HTTP 403. Stop the forward and server when the review ends.

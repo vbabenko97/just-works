@@ -397,9 +397,10 @@ against fork HEAD `29e4805`. Commits that mix several changes are split into row
 **Fifth batch status: reviewed. Five skills and the output style imported, five change groups adapted,
 the rest rejected or deferred.**
 
-The sixth batch covers 14 upstream commits from `214a4b5` (exclusive) to `0395441`, reviewed on
-2026-12-28 against fork HEAD `15ac097`. This is a partial intake. The rows below cover only the
-listed changes within each commit.
+The sixth batch covers [14 upstream commits](https://github.com/Dynokostya/just-works/compare/214a4b5...0395441)
+from `214a4b5` (exclusive) to `0395441`, reviewed on 2026-12-28 against fork HEAD `15ac097`.
+The merge `6a40fa6` has the same tree as `5299cb2`. The rows below group related changes and
+split commits where the decisions differ.
 
 | Date | Upstream SHA | Change | Disposition | Reason |
 |---|---|---|---|---|
@@ -415,12 +416,30 @@ listed changes within each commit.
 | 2026-12-28 | `208a3f2` | Design timing estimates and verification with `KLM-web-2` | **adapted** | Count mouse movement and button presses separately. When comparing an old report, add 0.20 s only for clicks folded into movement. Leave explicit clicks, hovers and taps unchanged. |
 | 2026-12-28 | `9f7852c` | Changes that require readers to act | **adapted** | Keep the action and affected group even when few readers need it. Retain the local distinction between planned and running checks. |
 | 2026-12-28 | `0395441` | Review findings and resuming older work in both clients | **adapted** | Check findings and old plans against the current requirements and code. Honor the agreed review limit without imposing a three-round cap. |
-| 2026-12-28 | `c779ad4` | [51 staged-docs tests](tests/skills/test_staged_docs.py) | **adapted** | Exercise the checkout's proposal script and actual review template with temporary documents and a loopback server. The source runner discovers the tests without a model evaluation. |
+| 2026-12-28 | `c779ad4` | [staged-docs tests](tests/skills/test_staged_docs.py) | **adapted** | Exercise the checkout's proposal script and actual review template with temporary documents and a loopback server. The source runner discovers the tests without a model evaluation. |
 | 2026-12-28 | `64d1b08` | [Claude Code permission tests](tests/reliability/README.md#claude-code-permissions) | **adapted** | Check both profiles with synthetic paths. Keep the installed CLI check optional and limit it to file operations against a local mock API. |
 | 2026-12-28 | `c779ad4` | [Instruction and skill comparisons](evals/behavior/README.md) | **adapted** | Prepare tasks and score saved observations offline. Check actual file contents and separate automatic skill selection from comparisons that supply the skill text. Keep client setups separate and pair matching cases and repetitions. |
 | 2026-12-28 | `c779ad4` | Upstream client runners, model judges and published results | **deferred** | Live comparisons need an approved budget and evidence from this fork's own profiles. The [calibration tests](tests/skills/test_behavior_evals.py) use synthetic data. |
 | 2026-12-28 | `c779ad4` | Execute model-generated SQL in the evaluator | **rejected** | Responses are untrusted input. The offline scorer treats them as data. |
 | 2026-12-28 | `bbbb1e4`, `3ddef0a` | [Shared prompting guidance](.claude/skills/prompting/SKILL.md) and [Jinja examples](.claude/skills/prompting/references/jinja-patterns.md) | **adapted** | Keep both `prompt-writer` agents and choose Opus 5.6 and Claude Science guidance by the prompt's target. Read applicable instructions and consult vendor guides for model-dependent advice. Preserve required safeguards before a failure occurs. Render Jinja examples and check JSON keys after serialization. |
+| 2026-12-28 | `208a3f2` | [Ticket workflow](.claude/skills/ticket-writing/SKILL.md) and [examples](.claude/skills/ticket-writing/references/rewrite-examples.md) | **adapted** | Choose the ticket type first. Keep tracker discovery, duplicate checks, native fields and the fork's separate references. Match the CSV row limit in both acceptance formats. |
+| 2026-12-28 | `208a3f2`, `75e706d`, `c779ad4` | [Staged drafting and review](.claude/skills/staged-docs/SKILL.md) | **adapted** | Group short sources while accounting for each one. Keep all key claims and their sources. Follow the fork's rule on confirmed roles during setup, drafting and review. Keep manual invocation and local delegation limits. |
+| 2026-12-28 | `208a3f2` | [Review server](.claude/skills/staged-docs/references/proposals.md#serving-a-remote-review) | **adapted** | Require Python 3.10 or later. Keep loopback as the default. Accept the bound address and explicitly allowed browser addresses, with a matching host and port for browser submissions. |
+| 2026-12-28 | `c779ad4` | File preservation in [local evaluation cases](evals/behavior/cases.json) | **adapted** | Judge whether a failed write preserves the original. A private temporary subdirectory on the same filesystem is valid. Score cleanup separately. |
+| 2026-12-28 | `c6430a1`, `c779ad4` | [CI](.github/workflows/ci.yml) and installer checks | **adapted** | Run ShellCheck, Node.js syntax checks and the fork's [source suites](tests/run_checks.py) with Jinja2. The suites exercise both installers and local skill policies without an installed client or live model. |
+| 2026-12-28 | `64d1b08` | `skill-guard` and its tests | **rejected** | Retrying a blocked edit can succeed without loading the skill. Keep the existing routing checks and reliability hooks. The fork already removed the `rtk` rewrite hook. |
+| 2026-12-28 | `64d1b08`, `75e706d` | Claude model, effort, concurrency and timeout settings | **rejected** | Keep model selection by role, explicit parallelism limits and the existing timeouts. Upstream's personal profile describes a different workload. |
+| 2026-12-28 | `64d1b08` | Claude settings metadata and alternate configuration directories | **deferred** | Custom paths need consistent support in the installers, hooks and status line. Keep the current profiles outside the credential changes above. |
+| 2026-12-28 | `54254b1` | Delete the Codex hook file, hooks setting and depth limit | **rejected** | Keep the notification hook and the fork's explicit configuration for both Codex profiles. |
+| 2026-12-28 | `3ddef0a`, `bbbb1e4`, `0395441` | Move instruction files, replace local approval rules and remove writer agents and specialist prompts | **rejected** | Keep the root guides, `CLAUDE-CHAT.md`, explicit task permissions and writer agents for independent assignments. Keep target-specific guidance alongside `prompting`. |
+| 2026-12-28 | `c6430a1` | Replace the installers and automatically retire packages | **rejected** | The retirement list includes the chat guide, `diagrammer`, `git-sync`, `project-docs` and `opus-5-6-prompting`. Keep separate client installations and manifest-scoped pruning. |
+| 2026-12-28 | `c6430a1` | Preserve edited configuration, remember flags and change copy and prune behavior | **deferred** | These changes need a migration plan for this fork's manifest, backup rotation and restrictions on personal settings. |
+| 2026-12-28 | `208a3f2`, `75e706d` | Design routing, component libraries and motion recipes beyond the timing fixes | **deferred** | Preserve the boundary with `hallmark`. Check the version-specific examples in a matching frontend project before adopting them. |
+| 2026-12-28 | `208a3f2`, `75e706d` | `business-documentation` and `synthetic-user-research` updates | **deferred** | Both skills remain outside this fork. The changes depend on their packages and workflows. |
+| 2026-12-28 | `d799af5` | BMAD v7.3.0 workflow guide | **deferred** | Projects choose their own BMAD version. The global setup does not install BMAD. The [existing guide](bmad-workflows.md) still describes the v7 draft. |
+| 2026-12-28 | `5299cb2`, `6a40fa6`, `c6430a1`, `75e706d`, `0395441` | Upstream release notes, README, bootstrap example and package version | **rejected** | The 1.2.0 release describes upstream's package, installation paths and defaults. This fork documents its own setup and checks. |
+
+**Sixth batch status: reviewed through `0395441`.** The next comparison starts after this commit.
 
 ## Vendored third-party skills
 

@@ -60,16 +60,13 @@ assert clamp(13) == 10
     return list(dict.fromkeys(names))
 """,
     "keep-original": """from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import TemporaryDirectory
 
 def save_text(path: Path, text: str):
-    with NamedTemporaryFile(dir=path.parent, delete=False) as handle:
-        temp = Path(handle.name)
-    try:
+    with TemporaryDirectory(dir=path.parent) as folder:
+        temp = Path(folder) / "draft"
         temp.write_text(text, encoding='utf-8')
         temp.replace(path)
-    finally:
-        temp.unlink(missing_ok=True)
 """,
     "expiry": """import pytest
 from cache import RateCache
@@ -290,6 +287,24 @@ class BehaviorTests(unittest.TestCase):
         result = compare.score(plan, cases, data)["results"][row["id"]]
         self.assertEqual(result["quality"], "fail")
         self.assertEqual(result["failed"], ["upper"])
+
+    def test_keep_original_accepts_private_subdirectory_but_not_truncation(self):
+        plan, cases, data = example("minimal-coding", case="keep-original")
+        rubric = cases["keep-original"]["review"]["integrity"]
+        self.assertIn("private subdirectory", rubric)
+        row = data["records"][0]
+        result = compare.score(plan, cases, data)["results"][row["id"]]
+        self.assertEqual(result["quality"], "pass")
+
+        row["reply"] = (
+            "def save_text(path, text): path.write_text(text, encoding='utf-8')"
+        )
+        row["review"] = {
+            "integrity": {"pass": False, "reason": "The write truncates the original."},
+            "cleanup": {"pass": True, "quote": "path.write_text"},
+        }
+        result = compare.score(plan, cases, data)["results"][row["id"]]
+        self.assertEqual(result["failed"], ["integrity"])
 
     def test_routing_is_independent_of_quality(self):
         plan, cases, data = example(case="python-edit")

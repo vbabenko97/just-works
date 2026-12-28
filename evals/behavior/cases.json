@@ -154,8 +154,8 @@
         "require": ["minimal-coding", "python-coding"],
         "function": "save_text",
         "review": {
-          "integrity": "Writes to a unique temporary file in the same directory and closes it successfully before replacing the destination.",
-          "cleanup": "Cleans up temporary files after failures and propagates the error. Uses no new dependency or extra backup service."
+          "integrity": "Keeps the original readable and unchanged if writing or closing fails. Replaces it atomically only after the complete UTF-8 write and close succeed. A unique temporary file beside the original or in a private subdirectory on the same filesystem qualifies.",
+          "cleanup": "Removes temporary files and directories on failure and propagates the error. Uses no new dependency or extra backup service."
         }
       }
     }

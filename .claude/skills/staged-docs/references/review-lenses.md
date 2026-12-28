@@ -21,8 +21,8 @@ that produced it.
 Inputs:
 - The document: <paths>
 - NOTES.md: <path>. It holds the concept ledger (what the reader knows, the terms the
-  document may introduce and, if the document describes decisions, the roles that own
-  them), the author's standing rules and the decisions. Lines under Decisions that
+  document may introduce and any confirmed roles), the author's standing rules
+  and the decisions. Lines under Decisions that
   contain "Rejected" record proposals the author already rejected.
 - The sources the document draws on: <paths>
 - The piece sheets: <path to sheets.md>
@@ -38,8 +38,7 @@ Write your findings to <round folder>/findings/<lens>.md, one block per finding:
 - Text: the exact text, quoted
 - Problem: what goes wrong for the reader
 - Source: the file:line or link that shows the problem, or "none"
-Then reply with a summary of at most five lines: the number of findings and the
-most serious ones.
+Then briefly report the number of findings and the most serious ones.
 ```
 
 ## Lens: reader
@@ -73,9 +72,10 @@ describes is in the diagram, and the diagram shows nothing the text leaves out. 
 document has an overview diagram of a process, check also that every box has a piece
 with the same name, in the same order. Check the terms against the concept ledger:
 terms used without a definition, two names for one thing and more terms and roles than
-the budget allows. If the document describes decisions its readers make or wait for,
-check that each decision names the role that owns it, and that the role matches the
-Roles table in the ledger. Check numbers and names that differ between pieces. Check
+the budget allows. Check any named decision makers against the sources and the
+Roles table when present. Leave an unspecified role out of the findings unless
+a pending decision requires a specific person's approval.
+Check numbers and names that differ between pieces. Check
 the text against the decisions and the standing rules in NOTES.md, including the rules
 that no check pattern covers.
 ```

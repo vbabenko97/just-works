@@ -70,7 +70,7 @@ Once the structure is approved, each piece gets an entry under `pieces`, in the 
 ```yaml
 pieces:
   - n: 1
-    title: "Overview"
+    title: "How an expense claim is paid"
     file: docs/index.md
     diagram: true
     mode: step-by-step
@@ -96,7 +96,7 @@ Piece status, in order: `todo` nothing yet; `sheet` the piece sheet is approved;
 
 - **Reader and purpose**: who reads the document and what they do with it; the document's one purpose.
 - **Sources**: one line per source: its path or link and what it covers.
-- **Concept ledger**: what the reader already knows, the table of terms the document introduces, and the Roles table when the document describes decisions its readers make or wait for (leave the Roles table out otherwise). The Roles table lists each role that owns a decision in the document, with one line on what it decides; roles you proposed are defaults that each organization maps to its own people. Terms and roles together stay within the budget in the heading, because each role is one more thing the reader learns.
+- **Concept ledger**: record what the reader already knows and the terms the document introduces. Keep the Roles table only for decision makers identified by the author or sources who help the reader act. List what each decides. Terms and roles together stay within the budget in the heading.
 - **Standing rules**: the author's rules for this document, one per line, for example "The document uses US spelling." They override the skill's defaults.
 - **Checks**: one list item per check, a Python regex in backticks followed by its reason, for example ``- `\b(?:colour|organisation)\b` the document uses US spelling``. Patterns are case-sensitive unless they start with `(?i)`, and `lint` does not match inside code blocks or inline code. The script reads the checks under the heading that starts with `## Checks`, and warns when it finds none. Keep the assumption-mark check.
 - **Decisions**: `- D-<n> (<date>, <who>): <decision>.`, where `<who>` is `author`, or `<stakeholder> feedback` in a stakeholder round. The list is append-only; the only edit allowed to an old line is appending "Replaced by D-<m>.", and the new line ends with "Replaces D-<n>." Every rejected proposal gets a line `- D-<n> (<date>, <who>): Rejected <round-id> P-<id>: <what it proposed, and why not>.`, so that later rounds do not raise it again.

@@ -6,7 +6,7 @@ A piece sheet lets the author approve what a piece will say before reading a dra
 
 - **Purpose**: one line.
 - **Input and output** (only for a piece that describes part of a process): what that part starts from and what it produces.
-- **Key claims**: at most five, each with its source (file:line or a link) or "assumed".
+- **Key claims**: include each claim the piece depends on. Cite its source (file and line or link) or mark it "assumed".
 - **New terms**: each one already in the concept ledger, or, in an auto piece, marked as an assumption.
 - **Assumptions**: what you take as true without a source.
 
@@ -31,8 +31,8 @@ An overview diagram of a process follows these rules as well (human-writing's ru
 The human-writing skill applies in full. These points come from this skill's own files:
 
 - When the piece describes part of a process, its opening gives the input and the output in one sentence.
-- When the document describes decisions its readers make or wait for, the text names the owner at each decision, taking the role from the Roles table in the concept ledger. A standing rule in NOTES.md, such as "a person approves", replaces this when the author chose one.
-- Planned or open items go in one place, such as a section for planned work or NOTES.md. In a document that proposes options, label each option and say who decides and by when.
+- Name a decision maker when the author or a source identifies one and the role helps the reader act. Use the name recorded in the ledger and respect standing rules in NOTES.md.
+- Planned or open items go in one place, such as a section for planned work or NOTES.md. Label proposed options and include any confirmed decision deadline.
 
 ## Self-check before showing a draft
 
