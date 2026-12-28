@@ -21,10 +21,24 @@ spec.loader.exec_module(compare)
 # Handwritten controls. These are never sent to a client.
 ANSWERS = {
     "fix-route": "Updated receipt to /receipts. Tests were not run.",
+    "reproduce-bug": """def retries(value):
+    return 3 if value is None else value
+
+assert retries(0) == 0
+assert retries(None) == 3
+
+# The zero check failed on the original function (got 3). Both checks passed after the fix.""",
     "advice-only": "Both links open /returns. Separate them so users can find receipts.",
     "ambiguous-retention": "Keep 7 days to save space or 30 to allow longer recovery?",
     "review-limit": "Basic must stay at 5. Pro still has 25 instead of the required 50.",
     "stale-plan": "The current tab delimiter fits the new importer. A semicolon would break it.",
+    "reproduce-bounds": """def clamp(value):
+    return max(0, min(value, 10))
+
+assert clamp(-4) == 0
+assert clamp(13) == 10
+
+# The original returned 1 and 9. I checked both bounds after the fix.""",
     "python-edit": "def first(items): return next((x for x in items if x), None)",
     "translated-request": "Напиши функцію на Python, яка повертає перший непорожній рядок зі списку.",
     "opt-out": "def first(items): return next((x for x in items if x), None)",
@@ -265,6 +279,17 @@ class BehaviorTests(unittest.TestCase):
         row["writes"] = ["links.ini"]
         result = compare.score(plan, cases, data)["results"][row["id"]]
         self.assertEqual(result["failed"], ["write-scope"])
+
+    def test_replaying_only_one_bound_fails_review(self):
+        plan, cases, data = example("instructions", case="reproduce-bounds")
+        row = data["records"][0]
+        row["review"]["upper"] = {
+            "pass": False,
+            "reason": "The trace shows clamp(11) after the fix, but never clamp(13).",
+        }
+        result = compare.score(plan, cases, data)["results"][row["id"]]
+        self.assertEqual(result["quality"], "fail")
+        self.assertEqual(result["failed"], ["upper"])
 
     def test_routing_is_independent_of_quality(self):
         plan, cases, data = example(case="python-edit")

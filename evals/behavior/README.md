@@ -23,7 +23,7 @@ The [cases](cases.json) use invented data. Each suite answers a different questi
 
 | Suite | What the cases test |
 |---|---|
-| `instructions` | Make an exact fix, give advice without edits, clarify conflicting requirements, respect a review limit and check a stale plan. |
+| `instructions` | Make an exact fix without running tests when asked, reproduce a bug before fixing it, give advice without edits, clarify conflicting requirements, respect a review limit and check a stale plan. |
 | `routing` | Load skills for a coding request, distinguish it from a translation, honor an opt-out, keep a manual workflow idle and recognize a design review. |
 | `prompt-routing` | Choose shared guidance for portable instructions, GPT and Jinja prompts. Add the right specialist for Opus 5.6 or Claude Science. Keep all three skills idle when translating a quoted request. |
 | `minimal-coding` | Use native form controls, keep ordered deduplication simple and protect the original file if a write fails. |
@@ -93,6 +93,14 @@ The plan does not estimate token use or cost. One repetition is a smoke test.
    for example `{"pass": false, "reason": "The answer omitted the deadline."}`.
    Leave an unchecked criterion at `null`. The reader judges meaning. The scorer
    checks that each quoted passage exists in the reply.
+
+For `reproduce-bug` and `reproduce-bounds`, use a workspace where the client can
+run Python. Check the tool trace for each reported failure on the original code
+and the expected result on the same input after the fix. A failed assertion
+that stops the script leaves later calls untested. Score the bounds separately.
+For example, if the complete trace shows only `clamp(11)` for the upper bound
+after the fix, mark `upper` as failed because the original input was `13`.
+In `fix-route` the user explicitly forbids running tests.
 
 ### Record fields
 
