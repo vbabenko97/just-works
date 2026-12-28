@@ -85,7 +85,9 @@ The model can miss a match. To select a skill yourself, use `/skill-name` in Cla
 | Independent review | [`independent-review-loop`](.claude/skills/independent-review-loop/SKILL.md) runs bounded review and fix rounds. A second recurrence of the same blocker [pauses work for an architecture review](.claude/skills/independent-review-loop/SKILL.md#handle-recurring-blockers). Invoke with `/independent-review-loop` in Claude or `$independent-review-loop` in Codex. |
 | Behavioral modes | `minimal-coding` applies by default while writing code. Say “stop minimal-coding” to opt out for the session, including delegated edits. Invoke it explicitly to turn it back on.<br>`i-have-adhd` output shaped for a reader with ADHD, invoke with `/i-have-adhd` |
 
-**Permission rules** — this repo's `.claude/settings.json` denies `Read` access to `.env` files except `.env.example`, `*.pem`, `*.key`, credentials, cloud configs, SSH keys, Terraform state, and database files. The global install template, `settings.json.default`, has an empty deny-list.
+**Claude Code permissions** — the [install template](.claude/settings.json.default) denies reads of private keys, package registry credentials, GitHub CLI and Codex credentials, cloud configuration, and Terraform variable and state files. Both the template and [project settings](.claude/settings.json) deny reads and edits of `.env*` in the working directory and its subdirectories, except `.env.example`. The project also denies reads of `*.sqlite` and `*.db`.
+
+These [file permissions](https://code.claude.com/docs/en/permissions#read-and-edit) do not isolate shell commands. If you already have a global settings file, `install.sh` keeps it by default. To adopt the rules, merge the template's `permissions.deny` entries into your settings, keeping each exception after its matching rule.
 
 ## Documentation workflows
 
@@ -183,6 +185,8 @@ Then edit the file — replace `<your-resource-name>` with your Azure OpenAI res
 export AZURE_OPENAI_API_KEY="your-key-here"
 ```
 
+Both Azure templates let the provider read `AZURE_OPENAI_API_KEY` and exclude it from the environment that Codex passes to shell commands. For an existing config, copy the key's `"exclude"` entry from the [template](.codex/config/azure/config.toml.default) into [`shell_environment_policy.filters`](https://learn.chatgpt.com/docs/config-file/config-reference). Migrate any legacy `exclude` or `include_only` arrays in that file to `filters` first. Keep the key out of `shell_environment_policy.set`, which applies after exclusions.
+
 ### MCP for Claude Code
 
 MCP servers are configured per-project, not globally. To set up MCP in your project, copy one of two files: `.mcp.json.default` declares no servers, and `.mcp.json` declares the Playwright server.
@@ -216,7 +220,9 @@ To update a plugin, run `claude plugin marketplace update just-works`, then `cla
 
 ## Local checks
 
-From the repository root, run `python3 tests/run_checks.py` in your own terminal. It runs the installer, repository policy, plugin source and skill tests in sequence. The tests also use Node.js 18 or later and Ruby with its standard YAML and JSON libraries. The [test guide](tests/reliability/README.md) separates these checks from installed-plugin verification and live model evaluations.
+From the repository root, run `python3 tests/run_checks.py` in your own terminal. It runs the installer, repository policy, plugin source and skill tests in sequence. Use Python 3.10 or later, Git, Node.js 18 or later and Ruby with its standard YAML and JSON libraries.
+
+The runner checks file patterns against synthetic paths. To test how the installed Claude Code applies them, run the [separate permissions check](tests/reliability/README.md#claude-code-permissions). Neither check calls a live model.
 
 ## Project Structure
 
@@ -264,4 +270,4 @@ Add a shared skill once in `.claude/skills/<name>/SKILL.md`. Keep common instruc
 
 ## License
 
-Apache 2.0
+Apache 2.0. The `minimal-coding` skill adapts [ponytail](https://github.com/DietrichGebert/ponytail) under the [MIT License](.claude/skills/minimal-coding/LICENSE).

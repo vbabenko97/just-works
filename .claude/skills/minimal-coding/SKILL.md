@@ -78,3 +78,5 @@ project's test suite when available. Run the affected tests.
 - Governs what you build, not how you talk. The output style governs prose.
 - Subagent prompts: spell scope out in full English; minimalism is for the code, not the instructions.
 - "stop minimal-coding" or "normal mode": revert immediately.
+
+Adapted from [ponytail](https://github.com/DietrichGebert/ponytail) by DietrichGebert under the [MIT License](LICENSE).

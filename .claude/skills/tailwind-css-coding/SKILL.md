@@ -5,7 +5,7 @@ description: Apply when writing or editing Tailwind CSS utility classes in a pro
 
 # Tailwind CSS Coding
 
-Project conventions override these defaults. Read 2-3 nearby components and check the Tailwind version in `package.json` first. v4 signals: `@tailwindcss/postcss` or `@tailwindcss/vite`, `@import "tailwindcss"`, `@theme {}` blocks. v3 signals: `tailwind.config.js`, `@tailwind base;` directives, a separate `autoprefixer`.
+Project conventions override these defaults. Read 2-3 nearby components and check the Tailwind version in `package.json` first. v4 signals: `@import "tailwindcss"`, `@theme {}` blocks, or an `@tailwindcss` integration package. v3 signals: `@tailwind base;` directives and a separate `autoprefixer`. A `tailwind.config.js` proves neither, because v4 can load one through `@config`.
 
 ## Never rules
 
@@ -26,7 +26,7 @@ const cls = bgMap[color];
 
 ## Class composition
 
-`cn()` combines `clsx` (conditional joining) with `tailwind-merge` (conflict resolution). Use it for conditional classes and whenever merging a caller's `className` into internal defaults, so the caller's value wins:
+Use the project's `cn()` for conditional classes and to merge a caller's `className` after internal defaults. Some Tailwind v4 projects import `cn` directly from the `cn` package. For a local helper built from `clsx` and `tailwind-merge`, pair Tailwind v3 with `tailwind-merge` 2.6 and Tailwind v4 with a compatible 3.x release.
 
 ```ts
 import { clsx, type ClassValue } from "clsx";
@@ -40,6 +40,8 @@ export function cn(...inputs: ClassValue[]) {
 ```tsx
 <div className={cn("rounded bg-white p-4", isActive && "ring-2", className)} />
 ```
+
+tailwind-merge reads an unknown `text-*` class as a color. If the project defines a custom font size such as `text-body`, register it with `extendTailwindMerge` so a text color does not remove that size.
 
 For variant-driven components, use a lookup map of static strings; with two or more variant dimensions, use `cva` (class-variance-authority).
 
@@ -67,9 +69,9 @@ Prefer semantic tokens defined as CSS variables, which theme both modes in one d
 
 ## v4 differences
 
-Configuration lives in CSS (`@import "tailwindcss"`, `@theme {}`); Autoprefixer is built in. Define custom utilities with `@utility name {}` rather than `@layer components`. Spacing derives from a single `--spacing` variable, so write `calc(var(--spacing) * 6)`; there is no `--spacing-6`.
+Configuration lives in CSS (`@import "tailwindcss"`, `@theme {}`). Tailwind handles vendor prefixing. Define custom utilities with `@utility name {}`. Use `--spacing(6)` in Tailwind-processed CSS to scale the base spacing. In a CSS module or a Vue or Svelte `<style>` block, use `@reference` with the path to the project's theme before using `@apply`.
 
-Renamed utilities. v3 names still compile in v4 but point at different sizes (v4 `shadow-sm` equals v3 `shadow`), so unrenamed v3 markup changes appearance silently, with no warning. When porting v3 markup, rename to keep the look:
+Renamed utilities. v3 names still compile in v4 but point at different sizes (v4 `shadow-sm` equals v3 `shadow`), so unrenamed v3 markup changes appearance silently. Use `npx @tailwindcss/upgrade` and review its diff before porting a project. When changing markup by hand, rename to keep the look:
 
 | v3 | v4 |
 |----|----|
@@ -85,6 +87,7 @@ Other syntax changes:
 - `bg-opacity-50` becomes `bg-black/50`.
 - `bg-[--brand]` becomes `bg-(--brand)`.
 - `!bg-red-500` becomes `bg-red-500!`.
+- `bg-gradient-to-r` becomes `bg-linear-to-r`.
 - `first:*:pt-0` becomes `*:first:pt-0` (variants stack left to right).
 - Default border color is `currentColor`, not `gray-200`; add an explicit color if the v3 default was relied on.
 - `hover:` applies only on hover-capable devices, so never carry critical information in hover alone.

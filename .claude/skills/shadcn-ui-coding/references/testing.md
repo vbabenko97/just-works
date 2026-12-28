@@ -31,7 +31,7 @@ it("opens the dialog", async () => {
 
 ## jsdom gaps
 
-jsdom implements `PointerEvent` but not `ResizeObserver`, pointer capture (`hasPointerCapture`, `releasePointerCapture`), or `scrollIntoView`. Components that call them (Select, Sheet, Drawer, Resizable) throw until the test setup stubs them:
+jsdom added the `PointerEvent` constructor in [27.0](https://github.com/jsdom/jsdom/releases/tag/27.0.0) and pointer capture methods in [31.1](https://github.com/jsdom/jsdom/releases/tag/v31.1.0). The simulated mouse still cannot hold a button down. Stub only the APIs missing from the test environment that the component calls.
 
 ```ts
 globalThis.ResizeObserver ??= class {
@@ -40,6 +40,7 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 Element.prototype.hasPointerCapture ??= () => false;
+Element.prototype.setPointerCapture ??= () => {};
 Element.prototype.releasePointerCapture ??= () => {};
 Element.prototype.scrollIntoView ??= () => {};
 ```

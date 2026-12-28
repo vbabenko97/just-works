@@ -9,6 +9,8 @@ Project conventions override these defaults. Read 2-3 existing endpoints first, 
 
 `references/http-reference.md` holds the status code decision list (400 vs 422, 401 vs 403), versioning and deprecation headers, authentication mechanisms and scopes, caching and conditional requests, long-running operations, webhook signature verification, and file upload patterns. Read it when the task touches one of those.
 
+The Never rules apply to every endpoint you write. Apply other sections when the request touches them or the API already uses them. Report missing work outside the request instead of adding it.
+
 ## Never rules
 
 - **Never return only the first validation error.** Return all errors at once with field paths.
@@ -17,7 +19,7 @@ Project conventions override these defaults. Read 2-3 existing endpoints first, 
 - **Never verify webhook signatures against re-serialized JSON.** Verify against the raw request body bytes.
 - **Never bind raw client input to internal models.** That allows mass assignment (`is_admin: true` in a body). Use DTOs or schemas that allowlist writable fields, and reject unknown fields.
 - **Never trust a client-supplied resource ID without a server-side ownership check.** Broken object level authorization (BOLA, also called IDOR) is the most common API vulnerability. Respond 404 when the caller does not own the object, and use unpredictable IDs for resources that cross trust boundaries; opaque IDs slow enumeration but do not replace the check.
-- **Never combine `Access-Control-Allow-Origin: *` with credentials.** Browsers reject it. Validate `Origin` against an allowlist and reflect the specific origin; set `Access-Control-Max-Age` for preflight caching.
+- **Never combine `Access-Control-Allow-Origin: *` with credentials.** Browsers reject it. Validate `Origin` against an allowlist, reflect the specific origin, and send `Vary: Origin` so caches keep responses for different origins apart. Set `Access-Control-Max-Age` for preflight caching.
 - **Never expose internal error details in production responses.** Stack traces, SQL, file paths, and dependency versions go to logs, not clients.
 
 ## Resource design
@@ -75,12 +77,12 @@ GET /v1/customers?limit=20&starting_after=cus_4QFJ
 - Validate length, range, format, and type of every input at the API boundary, and reject oversized payloads with 413.
 - Send security headers on every response: `Strict-Transport-Security: max-age=63072000; includeSubDomains`, `X-Content-Type-Options: nosniff`, and `Cache-Control: no-store` on authenticated endpoints.
 - Require TLS 1.2 or higher; prefer 1.3.
-- When accepting URLs as input (SSRF risk), validate against an allowlist of domains, block internal ranges (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, link-local), and do not follow redirects to blocked hosts.
+- When accepting URLs as input (SSRF risk), allow only required schemes, hosts and ports. Resolve the host once, reject loopback, link-local, private, unspecified and other special-purpose addresses, including IPv4-mapped IPv6 forms, then connect to the validated address while preserving the original host and TLS SNI. Check every redirect target or disable redirects.
 
 ## Reliability
 
 - **Rate limiting:** token bucket is the best default for user-facing APIs (allows bursts, enforces an average). Send `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`, and `Retry-After` so clients can back off.
-- **Idempotency keys:** require an `Idempotency-Key` header (UUID v4) on mutations where duplication is costly (payments, orders, provisioning). Store the result per key and replay it on duplicates, return an error if the parameters differ from the original, and expire keys after about 24 hours. GET and DELETE are already idempotent.
+- **Idempotency keys.** For mutations where duplicates are costly, atomically reserve the `Idempotency-Key` per caller and operation with a request fingerprint. Replay a stored result only for an authorized retry of the same request. Document expiry and conflict responses. The [IETF draft](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header) suggests 422 for a different payload and 409 while the original request is running.
 - **Health checks:** expose `/livez` (process is up) and `/readyz` (ready for traffic) for orchestrators. Keep liveness trivial: a liveness probe that checks the database causes cascading restarts during a database outage. Do not expose connection strings, versions, or error messages.
 - **Correlation IDs:** keep the client's `X-Request-Id` if present, otherwise generate a UUID v4 at the entry point; propagate it downstream, log it, and return it in every response.
 - **Contract:** maintain an OpenAPI 3.1+ spec as the source of truth and validate requests and responses against it in CI.

@@ -34,6 +34,8 @@ participant "Order Service" as OS
 @enduml
 ```
 
+In `<style>` blocks, `LineColor` sets borders and lines. `BorderColor` is the older `skinparam` name.
+
 ## Built-in themes
 
 PlantUML ships with themes. Use `!theme` to apply one:
@@ -52,7 +54,7 @@ Common themes: `cerulean`, `plain`, `sketchy-outline`, `aws-orange`, `mars`, `mi
 
 - Named colors: `Red`, `LightBlue`, `DarkGreen`
 - Hex: `#FF5733`, `#2196F3`
-- Gradients: `#White/#LightBlue` (top to bottom)
+- Gradients use one leading `#`. Use `#White-LightBlue` for top to bottom, `#White|LightBlue` for left to right, or `#White/LightBlue` for a diagonal.
 
 ## Layout direction
 

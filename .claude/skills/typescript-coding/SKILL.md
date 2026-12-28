@@ -5,7 +5,9 @@ description: Apply when writing or editing TypeScript (.ts and .tsx) files — l
 
 # TypeScript Coding
 
-Project conventions override these defaults. Read 2-3 nearby files, `tsconfig.json` (`strict`, `target`, `module`, `moduleResolution`), and `package.json` (runtime, dependency versions) before writing.
+Project conventions override these defaults. Read 2-3 nearby files, `tsconfig.json` (`strict`, `target`, `module`, `moduleResolution`), and `package.json` (runtime, TypeScript, and dependency versions) before writing.
+
+TypeScript 6 defaults to `strict: true` and `types: []`. List the ambient types the project needs, such as `"types": ["node"]` for Node globals. TypeScript 7 removes `baseUrl`, the `node` (node10) and `classic` resolution modes, and the ES5 target. Check the project's runtime and build before updating those options.
 
 ## Never rules
 
@@ -17,7 +19,7 @@ Project conventions override these defaults. Read 2-3 nearby files, `tsconfig.js
 - **Never mutate parameters or shared objects.** Copy (`structuredClone`, spread) before changing; destructure to omit properties instead of using `delete`.
 - **Never use `export *` in barrel files.** Names collide silently and go-to-definition lands on the barrel. Use explicit named re-exports, one barrel level at most, at package boundaries.
 - **Never import types without `type`.** Use `import type` or inline `type` qualifiers, and `verbatimModuleSyntax` where the project can enable it.
-- **Prefer `as const` objects with a derived union over `enum`.** Enums emit runtime code, numeric enums accept arbitrary numbers, and enums fail under `erasableSyntaxOnly` and Node's type stripping. Keep `enum` where the project already uses it.
+- **Prefer `as const` objects with a derived union over `enum`.** Node's type stripping and `erasableSyntaxOnly` reject enums, parameter properties and namespaces with runtime code. Keep existing enums where the build supports them. TypeScript 5+ rejects numeric literals outside a known enum's values, but a variable typed as `number` can still pass.
 - **Never leave a `switch` over a union without an exhaustiveness check.** End with `default: { const _exhaustive: never = value; }`.
 - **Treat `items[0]` as possibly `undefined`.** Without `noUncheckedIndexedAccess`, TypeScript types it as `T`. Narrow before use, and suggest the flag in new projects; do not change an existing project's `tsconfig.json` unprompted.
 
@@ -57,14 +59,16 @@ const Status = { Active: 'active', Inactive: 'inactive' } as const;
 type Status = (typeof Status)[keyof typeof Status];
 ```
 
-Zod: `z.email()` is Zod 4 only. In Zod 3 (and deprecated in 4) use `z.string().email()`; check the installed version.
+Check the installed Zod major. For email validation, enum-like objects and nested errors, use `z.email()`, `z.enum(Status)` and `z.treeifyError(error)` in Zod 4. In Zod 3 use `z.string().email()`, `z.nativeEnum(Status)` and `error.format()`.
 
 `x == null` / `x != null` is the one accepted loose-equality idiom (matches `null` and `undefined`).
 
 ## Module system
 
-Default to ESM (`"type": "module"`). Relative-import extensions depend on `moduleResolution`: under `NodeNext`/`Node16`, ESM imports need the emitted extension (`'./api.js'` even for `api.ts`); under `bundler`, follow the project and omit it.
+Default to ESM (`"type": "module"`). When Node runs TypeScript directly, use the actual extension (`'./api.ts'`). When Node runs ESM emitted by `tsc`, use the emitted extension (`'./api.js'`) unless the build rewrites relative imports with `rewriteRelativeImportExtensions` (TS 5.7+). With `moduleResolution: "bundler"`, follow the bundler's convention.
 
 ## Testing
 
-Use Vitest unless the project is standardized on Jest. Mock at boundaries (HTTP, database, clock) and test logic directly. Type mocks with `vi.fn<...>()` and `vi.mocked()` so they cannot drift from the real interface. Rewrite or delete a test that would still pass if the code under test returned `undefined`, because it checks nothing.
+Use Vitest unless the project is standardized on Jest. Mock at boundaries (HTTP, database, clock) and test logic directly. Type mocks with `vi.fn<...>()` and `vi.mocked()` so they cannot drift from the real interface.
+
+A test may check for `undefined`, a side effect, or both. If it misses the regression it should catch, strengthen its setup or assertions within the task's scope. Report gaps in unrelated tests without rewriting or deleting them.

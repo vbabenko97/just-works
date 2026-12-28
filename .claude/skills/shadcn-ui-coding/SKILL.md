@@ -9,18 +9,18 @@ Project conventions override these defaults. Read `components.json` first: `styl
 
 ## Primitive library
 
-The `style` prefix in `components.json` tells you which primitives the components wrap: `base-*` is Base UI, `radix-*` and the older `new-york` are Radix UI, `aria-*` is React Aria. This changes the API:
+The `style` prefix in `components.json` tells you which primitives the components wrap: `base-*` is Base UI, the default for new projects; `radix-*` and the older `new-york` are Radix UI; `aria-*` is React Aria; `ui-sdk-*` is UI SDK. This changes the API:
 
 | | Radix UI | Base UI |
 |---|---|---|
 | Swap the rendered element | `asChild` on the parent | `render={<Button variant="outline" />}` |
 | Package | unified `radix-ui` (older projects: `@radix-ui/react-*`) | `@base-ui/react` |
 
-Both libraries use `onValueChange` for Select-like inputs and `onCheckedChange` for Checkbox and Switch. React Aria projects: read the local source before composing. For any component, `npx shadcn@latest docs <component>` prints its usage and its Composition tree (what wraps what).
+Both libraries use `onValueChange` for Select-like inputs and `onCheckedChange` for Checkbox and Switch. On Base UI, a Select receives `items={[{ label, value }]}` and items sit in a `SelectGroup`; Radix uses explicit `SelectItem value=` children. For React Aria and UI SDK projects, read the local source before composing. For any component, `npx shadcn@latest docs <component>` links to its usage and Composition tree.
 
 ## Never rules
 
-- **Never import shadcn components from npm.** shadcn is not a package. Import from the alias in `components.json`: `import { Button } from "@/components/ui/button"`.
+- **Import generated components from their local source.** Use the alias in `components.json`, for example `import { Button } from "@/components/ui/button"`. Keep the package imports those components use internally.
 - **Never flatten compound components.** Dialog, DropdownMenu, Select, AlertDialog, Menubar, NavigationMenu, ContextMenu, and Tabs need their nested structure (for example `Dialog > DialogContent > DialogHeader > DialogTitle`); removing wrappers breaks ARIA roles and keyboard navigation.
 - **Never nest a `<Button>` inside a Trigger.** Triggers render their own `<button>`, so nesting produces invalid HTML. Use `asChild` (Radix) or `render` (Base UI) to render your element instead.
 
@@ -31,9 +31,11 @@ Both libraries use `onValueChange` for Select-like inputs and `onCheckedChange` 
 <DialogTrigger render={<Button variant="outline" />}>Open</DialogTrigger>
 ```
 
+For a Base UI button or button trigger that renders a non-button element, use `nativeButton={false}` where supported. For navigation, style a link with `buttonVariants` to preserve link semantics.
+
 - **Never hardcode colors or compose `className` with template literals.** Use semantic tokens (`bg-primary text-primary-foreground`) and `cn()`; the rules live in tailwind-css-coding.
 - **Never spread `{...field}` on Select, Checkbox, or Switch.** They take `onValueChange` / `onCheckedChange`, not `onChange`, so the spread's `onChange` is silently ignored. Wire `value` and the handler explicitly.
-- **Never define DataTable `columns` inside the component.** A new array every render triggers TanStack Table's referential-equality checks and loops. Define them at module level.
+- **Keep DataTable columns stable.** Define static columns at module level. If they depend on component state, memoize the definitions. Rebuilding the array on each render can cause a render loop in v8.
 - **Never build custom modals, dropdowns, or tooltips.** Use Dialog, DropdownMenu, Tooltip, Popover, or Sheet; hand-built versions lack focus trapping, keyboard navigation, and portals.
 - **Never nest `TooltipProvider`.** Mount it once at the app root.
 - **Never invent props.** Components only have the props in their local source.
@@ -50,7 +52,7 @@ Blocks are pre-composed layouts (dashboard, auth, forms). Install them from the 
 
 ## Theming
 
-- **Tailwind v4:** OKLCH colors with `@theme inline` (`--color-primary: oklch(0.205 0 0);`).
+- **Tailwind v4:** define `--primary` and its foreground color in `:root`, override them in `.dark`, and map each token once in `@theme inline` (`--color-primary: var(--primary);`). A fixed value in the mapping ignores the dark-mode override.
 - **Tailwind v3:** HSL values (`--primary: 222.2 47.4% 11.2%`) in `@layer base`, referenced as `hsl(var(--primary))` in `tailwind.config.ts`.
 
 Add a custom color by defining the variable and its `-foreground` pair in the theme, then use the semantic class (`bg-brand text-brand-foreground`). Dark mode setup is in tailwind-css-coding. In Next.js use `next-themes`; elsewhere use the framework's equivalent or a small provider that toggles `.dark` and persists the choice.
@@ -62,7 +64,7 @@ Add a custom color by defining the variable and its `-foreground` pair in the th
 
 ## Forms
 
-Current shadcn styles compose forms from `Field`, `FieldLabel`, `FieldError`, `FieldDescription`, and `FieldGroup` with react-hook-form's `Controller` (not the older `Form` wrapper). Set `data-invalid` on `Field` and `aria-invalid` on the control. Always provide `defaultValues`, which avoids controlled/uncontrolled warnings.
+Current shadcn styles compose forms from `Field`, `FieldLabel`, `FieldError`, `FieldDescription`, and `FieldGroup` with react-hook-form's `Controller` (not the older `Form` wrapper). Set `data-invalid` on `Field` and `aria-invalid` on the control. Always provide `defaultValues`, which avoids controlled/uncontrolled warnings. The example uses Radix. For Base UI, add a static `items` array, pass it to `Select`, and wrap `SelectItem` children in `SelectGroup`.
 
 ```tsx
 const form = useForm<z.infer<typeof schema>>({
@@ -102,17 +104,7 @@ Projects on the legacy `new-york` style may still use the `Form` wrapper (`FormF
 
 Keep `columns.tsx` (stable module-level definitions), a reusable `data-table.tsx` shell (pagination, sorting, filtering), and a page that fetches data and renders `<DataTable columns={columns} data={data} />`.
 
-Check the major version of `@tanstack/react-table` in `package.json` and use that version's API. The shadcn guide uses v9: `useTable({ features, data, columns })`, with the features and row models declared once in `tableFeatures({...})`. A v8 project keeps `useReactTable` with `getCoreRowModel()`. Pair each capability with its configuration:
-
-| Capability | v9, inside `tableFeatures({...})` | v8, in `useReactTable` |
-|---|---|---|
-| Sorting | `rowSortingFeature`, `sortedRowModel: createSortedRowModel()`, `sortFns` | `getSortedRowModel()` |
-| Filtering | `columnFilteringFeature`, `filteredRowModel: createFilteredRowModel()`, `filterFns` | `getFilteredRowModel()` |
-| Pagination | `rowPaginationFeature`, `paginatedRowModel: createPaginatedRowModel()` | `getPaginationRowModel()` |
-| Row selection | `rowSelectionFeature` | `rowSelection` state with `onRowSelectionChange` |
-| Row actions cell | `columnHelper.display({ id: "actions", ... })` | Column with `id: "actions"` and no `accessorKey` |
-
-In v9, type the column helper with the features type: `createColumnHelper<DataTableFeatures, Payment>()`, where `DataTableFeatures` is `typeof features`.
+Check the installed `@tanstack/react-table` major and follow the [data table configuration](references/cli-and-tables.md#data-table-configuration) for that version. Use `useTable` with explicit features in v9 and `useReactTable` with `getCoreRowModel()` in v8.
 
 For a selection column, the header and cell Checkboxes use `onCheckedChange={(value) => row.toggleSelected(!!value)}` (and `table.toggleAllPageRowsSelected(!!value)` in the header).
 

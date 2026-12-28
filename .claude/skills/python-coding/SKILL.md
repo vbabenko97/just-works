@@ -27,17 +27,19 @@ except asyncpg.PostgresError as e:
     raise DatabaseError(f"Failed to query user {user_id}") from e
 ```
 
-Log a caught exception with its traceback: `logger.exception("API call failed")` inside the `except` block, or `exc_info=True` at lower levels. `logger.error(f"...{e}")` loses the traceback.
+Log unexpected failures with a traceback using `logger.exception("API call failed")` inside the `except` block or `exc_info=True` at lower levels. For expected input errors, identify the rejected item and reason without logging sensitive data or a traceback for each row.
+
+On Python 3.14+, `except TimeoutError, ConnectionError:` is valid. Keep the parentheses when binding the exception with `as` or supporting older Python versions.
 
 ## Resource cleanup
 
-Use a context manager (or `finally`) for every client, connection pool, and file handle; never create `httpx.AsyncClient()` or a pool bare. Use `AsyncExitStack` when entering several async resources in one function.
+Manage clients, pools and files with a context manager or `finally`. Let the owner of a shared client or pool expose its lifetime through a context manager. Use one `async with` for a fixed set of async resources and `AsyncExitStack` when the set varies at runtime.
 
 ## Async patterns
 
-Prefer `asyncio.TaskGroup` (3.11+) over `gather`. A failing task cancels its siblings and raises an `ExceptionGroup`, handled with `except*`. `gather(return_exceptions=True)` mixes exceptions into results; use `gather` only when partial results matter or the target is below 3.11.
+Prefer `asyncio.TaskGroup` (3.11+) for tasks that should succeed together. An ordinary unhandled task exception cancels the remaining tasks. Handle grouped failures with `except*`. On 3.15+, use `tg.cancel()` to end the group early when its goal is met. Use `gather(return_exceptions=True)` when partial results matter and handle exceptions in the results.
 
-Share one `httpx.AsyncClient` with an explicit `timeout` across concurrent requests instead of creating one per call.
+Share one client with an explicit timeout across concurrent requests. Match the project's HTTP package throughout a call path. The examples use `httpx`. If the project uses `httpx2`, use its clients and exception types together, since the two packages define distinct classes.
 
 ```python
 async with httpx.AsyncClient(base_url=BASE_URL, timeout=30.0) as client:
@@ -51,6 +53,7 @@ async with httpx.AsyncClient(base_url=BASE_URL, timeout=30.0) as client:
 - Use `object`, not `Any`, for "accepts anything". `Any` disables checking; reserve it for what the type system cannot express.
 - Accept abstract types in parameters (`Sequence`, `Mapping`, `Iterable`) and return concrete ones (`list`, `dict`).
 - Use `class Repository[T]` syntax when the project targets 3.12+, `TypeVar` otherwise.
+- Python 3.14+ defers annotation evaluation by default. Forward references in annotations can usually be unquoted. Check when a framework resolves them before removing `from __future__ import annotations`, which stores annotations as strings.
 
 ## Data modeling
 
@@ -85,5 +88,6 @@ async def fetch(client: httpx.AsyncClient, url: str) -> dict[str, Any]:
 ## Imports and testing
 
 - Use `pathlib.Path` over `os.path`. Keep imports free of side effects (no connections, file reads, or computation at module level).
+- On Python 3.15+, consider a module-level `lazy import` for an expensive dependency used only on some paths. Keep imports eager if startup needs registration side effects or must surface an import failure immediately.
 - Match the project's test runner and async plugin (`pytest-asyncio` with `asyncio_mode = "auto"` needs no `@pytest.mark.asyncio`; check for an `anyio` setup).
-- Rewrite or delete a test that would still pass if the code under test returned `None`, because it checks nothing.
+- A test may check for `None`, a side effect, or both. If it misses the regression it should catch, strengthen its setup or assertions within the task's scope. Report gaps in unrelated tests without rewriting or deleting them.

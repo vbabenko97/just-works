@@ -397,6 +397,27 @@ against fork HEAD `29e4805`. Commits that mix several changes are split into row
 **Fifth batch status: reviewed. Five skills and the output style imported, five change groups adapted,
 the rest rejected or deferred.**
 
+The sixth batch covers 14 upstream commits from `214a4b5` (exclusive) to `0395441`, reviewed on
+2026-12-28 against fork HEAD `15ac097`. This is a partial intake. The rows below cover only the
+listed changes within each commit.
+
+| Date | Upstream SHA | Change | Disposition | Reason |
+|---|---|---|---|---|
+| 2026-12-28 | `208a3f2` | `staged-docs` review page dependencies and integrity hashes | **imported** | The previous Mermaid release was affected by [GHSA-7rqq-prvp-x9jh](https://github.com/advisories/GHSA-7rqq-prvp-x9jh). All three hashes match the pinned CDN files. |
+| 2026-12-28 | `64d1b08` | Claude Code project and install rules for secret files | **adapted** | Both profiles cover package, cloud, GitHub CLI and Codex credentials and Terraform variables in `.tfvars` and `.tfvars.json` files. Both restrict `.env*` edits except for `.env.example`. Only the project denies reads of `.sqlite` and `.db` files. |
+| 2026-12-28 | `54254b1` | Azure key filter in both Codex Azure templates | **imported** | The provider needs the key. Commands launched by Codex do not need to inherit it. |
+| 2026-12-28 | `9f7852c`, `f8b41ef` | Python, C#, Swift and TypeScript test guidance | **adapted** | Supersedes the rule from `994259d`. An empty result can be correct, and tests can check side effects. Strengthen tests that miss the intended regression within the task's scope. Report unrelated gaps. |
+| 2026-12-28 | `9f7852c` | `minimal-coding` attribution and [license](.claude/skills/minimal-coding/LICENSE) | **adapted** | Credit DietrichGebert's ponytail and include its MIT notice with the existing skill. |
+| 2026-12-28 | `9f7852c` | Python error handling, resource lifetimes, HTTP clients and Python 3.14/3.15 features | **adapted** | Keep the local examples and mark which versions support the syntax and task cancellation. Use the project's HTTP package consistently. |
+| 2026-12-28 | `f8b41ef` | TypeScript, React, Tailwind CSS and shadcn/ui | **adapted** | Match compiler defaults and module imports to the runtime. Check the installed React, Zod, Tailwind and TanStack Table versions before choosing APIs. |
+| 2026-12-28 | `f8b41ef` | Swift concurrency, REST requests and PlantUML styling | **adapted** | Account for target isolation settings and platform availability. Distinguish idempotent retries from conflicts and check the webhook sender's retry policy. Keep activity colors in styles and specify gradient directions. |
+| 2026-12-28 | `f8b41ef` | C# target versions and blocking on tasks | **rejected** | The fork already checks targets through C# 15. Its [async guidance](.claude/skills/csharp-coding/SKILL.md) explains why wrapping a blocking wait in `Task.Run` can still starve the thread pool. |
+| 2026-12-28 | `208a3f2` | Design timing estimates and verification with `KLM-web-2` | **adapted** | Count mouse movement and button presses separately. When comparing an old report, add 0.20 s only for clicks folded into movement. Leave explicit clicks, hovers and taps unchanged. |
+| 2026-12-28 | `9f7852c` | Changes that require readers to act | **adapted** | Keep the action and affected group even when few readers need it. Retain the local distinction between planned and running checks. |
+| 2026-12-28 | `0395441` | Review findings and resuming older work in both clients | **adapted** | Check findings and old plans against the current requirements and code. Honor the agreed review limit without imposing a three-round cap. |
+| 2026-12-28 | `c779ad4` | [51 staged-docs tests](tests/skills/test_staged_docs.py) | **adapted** | Exercise the checkout's proposal script and actual review template with temporary documents and a loopback server. The source runner discovers the tests without a model evaluation. |
+| 2026-12-28 | `64d1b08` | [Claude Code permission tests](tests/reliability/README.md#claude-code-permissions) | **adapted** | Check both profiles with synthetic paths. Keep the installed CLI check optional and limit it to file operations against a local mock API. |
+
 ## Vendored third-party skills
 
 Refresh the package in `.claude/skills/` once. Compare it with the upstream source,

@@ -6,14 +6,14 @@ Reference for the shadcn-ui-coding skill.
 
 ```bash
 npx shadcn@latest init                    # initialize the project, creates components.json
-npx shadcn@latest init -b radix           # choose the primitive library: base, radix, aria
+npx shadcn@latest init -b radix           # choose the primitive library: base (default), radix, aria, ui-sdk
 npx shadcn@latest init --pointer          # add cursor-pointer to buttons (--no-pointer to skip)
 npx shadcn@latest add button              # add a component
 npx shadcn@latest add button --diff       # show differences from upstream
 npx shadcn@latest add button --dry-run    # preview changes without writing files
 npx shadcn@latest search @shadcn -q card  # search registries
 npx shadcn@latest view <item>             # preview a registry item before installing
-npx shadcn@latest docs <component>        # usage, API, and Composition tree for a component
+npx shadcn@latest docs <component>        # links to a component's docs, examples, and API reference
 npx shadcn@latest info                    # project info (add --json for scripts)
 npx shadcn@latest apply <preset>          # apply a preset (add --only theme or --only font for a part)
 npx shadcn@latest migrate radix           # run a migration: cn, icons, base-color, radix, rtl
@@ -26,7 +26,7 @@ npx shadcn@latest build                   # build your own registry JSON
 
 | Field | Effect |
 |---|---|
-| `style` | Prefix names the primitive library (`radix-*`, `base-*`, `aria-*`); legacy `new-york` is Radix. Fixed at initialization. `"default"` is deprecated. |
+| `style` | Prefix names the primitive library (`radix-*`, `base-*`, `aria-*`, `ui-sdk-*`); legacy `new-york` is Radix. Fixed at initialization. `"default"` is deprecated. |
 | `rsc` | `true` adds `"use client"` to components that need it |
 | `aliases.components` | Import path prefix (for example `@/components`) |
 | `aliases.utils` | Path to the `cn()` helper (for example `@/lib/utils`) |
@@ -37,6 +37,20 @@ npx shadcn@latest build                   # build your own registry JSON
 |---|---|
 | `tailwindcss-animate` | `tw-animate-css` |
 | Individual `@radix-ui/react-*` packages | Unified `radix-ui` package (`npx shadcn@latest migrate radix`) |
+
+## Data table configuration
+
+TanStack Table 9 bundles only what the `features` object lists. Version 8 has every feature built in and takes row models as options.
+
+| Capability | Version 9, in `tableFeatures({ ... })` | Version 8, in `useReactTable({ ... })` |
+|---|---|---|
+| Sorting | `rowSortingFeature`, `sortedRowModel: createSortedRowModel()`, `sortFns` | `getSortedRowModel: getSortedRowModel()` |
+| Filtering | `columnFilteringFeature`, `filteredRowModel: createFilteredRowModel()`, `filterFns` | `getFilteredRowModel: getFilteredRowModel()` |
+| Pagination | `rowPaginationFeature`, `paginatedRowModel: createPaginatedRowModel()` | `getPaginationRowModel: getPaginationRowModel()` |
+| Selection | `rowSelectionFeature` | Built in. For controlled selection, supply `state.rowSelection` and `onRowSelectionChange` |
+| Row actions cell | `columnHelper.display({ id: "actions", ... })` | Column with `id: "actions"` and no `accessorKey` |
+
+In version 9, pass the feature object to `useTable({ features, columns, data })` and type the column helper with `createColumnHelper<typeof features, Payment>()` for a `Payment` row. Register the sort and filter functions used by the columns, including defaults chosen automatically.
 
 ## Overlay selection
 

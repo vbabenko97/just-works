@@ -16,6 +16,9 @@ The demo input test uses Node.js 18 or later with synthetic values and requires 
 The [skill routing tests](../skills/test_skill_routing.py) use Ruby's standard
 `YAML.safe_load` to read skill and agent metadata. They require `ruby` on
 `PATH` with its standard YAML and JSON libraries.
+The [staged-docs tests](../skills/test_staged_docs.py) exercise proposals,
+snapshots, the review page and decisions in temporary directories. They need
+Python 3.10 or later and a loopback socket.
 The runner skips the separate installed-cache test.
 It runs no live model evaluations. Review the suite files before running it.
 Do not pin a discovery-based runner in the agent allowlist, since a new test
@@ -59,6 +62,25 @@ refuse unconditionally rather than by inspecting settings content.
 ```
 python3 tests/install/test_personal_guard.py
 ```
+
+## Claude Code permissions
+
+The source runner uses `git check-ignore` to check the file patterns in both
+the [project settings](../../.claude/settings.json) and the [install template](../../.claude/settings.json.default).
+To exercise Claude Code's own permission checks, run the following command
+from the repository root in your terminal with `claude` on `PATH`.
+
+```bash
+python3 tests/install/test_claude_permissions.py --cli
+```
+
+The [test](../install/test_claude_permissions.py) passes each deny list to
+Claude Code in [bare mode](https://code.claude.com/docs/en/headless#start-faster-with-bare-mode).
+It uses a temporary home, synthetic files and a local mock API with a dummy key.
+It checks `Read` and file creation with `Edit`, including the `.env.example`
+exception. Only the project profile must deny reads of `.db` and `.sqlite`.
+With the template, `Read` may still reject those extensions as binary files.
+The test covers neither shell commands nor plugin hooks.
 
 ## Plugin suites
 
